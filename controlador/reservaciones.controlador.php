@@ -139,7 +139,6 @@ class ctrReservaciones{
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clave_reserva'])) {
             $datos = [
                 'clave_reserva' => $_POST['clave_reserva'],
-                'nombre_cliente' => $_POST['nombre_cliente'],
                 'fecha_entrada' => $_POST['fecha_entrada'],
                 'fecha_salida' => $_POST['fecha_salida'],
                 'estado' => $_POST['estado']

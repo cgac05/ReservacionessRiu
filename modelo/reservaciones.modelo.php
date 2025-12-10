@@ -293,7 +293,7 @@ class mdlreservaciones{
         try{
             $db = Conexion::conectar();
             
-            // Using the stored procedure provided by the user.
+            
             $sql = "{CALL sp_obtnerCliente(?, ?, ?)}";
             
             $stmt = $db->prepare($sql);
@@ -309,12 +309,12 @@ class mdlreservaciones{
 
             $stmt->execute();
             
-            $stmt = null; // Close cursor
+            $stmt = null; 
 
-            // Return data in the format expected by the frontend JS.
+            
             return [
                 "Nombre" => $nombreCliente,
-                "Apellido" => "", // SP does not return a separate last name.
+                "Apellido" => "", 
                 "Email" => $emailCliente
             ];
 
@@ -329,11 +329,11 @@ class mdlreservaciones{
         try{
             $db = Conexion::conectar();
             
-            $sql = "UPDATE vw_reservacion SET 
-                            [Fecha de entrada] = :fecha_entrada, 
-                            [Fecha de salida] = :fecha_salida, 
-                            [Estado] = :estado 
-                        WHERE [Clave de reserva] = :clave_reserva";
+            $sql = "UPDATE reservaciones SET 
+                            FechaEntrada = :fecha_entrada, 
+                            FechaSalida = :fecha_salida, 
+                            Estado = :estado 
+                        WHERE ReservacionId = :clave_reserva";
             
             $stmt = $db->prepare($sql);
             
@@ -344,11 +344,11 @@ class mdlreservaciones{
 
             $stmt->execute();
 
-            // Check if any row was actually affected
+            
             if($stmt->rowCount() > 0){
                 return true;
             } else {
-                // Check for an actual execution error, even if rowCount is 0
+              
                 if ($stmt->errorInfo()[0] !== '00000' && $stmt->errorInfo()[0] !== '01000') {
                     self::$lastError = $stmt->errorInfo()[2];
                     error_log("mdlActualizarReservacion SQL Error: ".self::$lastError);

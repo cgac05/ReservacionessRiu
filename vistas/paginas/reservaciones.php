@@ -147,8 +147,8 @@
 
                                             <div class='btn-group'>
 
-                                                <button class="btn btn-warning btn-sm btnEditarRoles"
-                                                    data-toggle="modal" idRol="<?php echo $value["Clave de reserva"]  ?>"
+                                                <button class="btn btn-warning btn-sm btnEditarReservacion"
+                                                    data-toggle="modal" idReserva="<?php echo $value["Clave de reserva"]  ?>"
                                                     data-target="#modal-editar-rol">
                                                     <i class="fa fa-cube"> Modificar</i>
                                                 </button>
@@ -381,13 +381,13 @@
                         });
 
                         // Editar modal: abre y rellena campos básicos
-                        $(document).on('click', '.btnEditarRoles', function(e){
+                        $(document).on('click', '.btnEditarReservacion', function(e){
                             e.preventDefault();
                             var $row = $(this).closest('tr');
-                            var clave = $(this).attr('idRol') || '';
-                            var fechaEntrada = $row.find('td').eq(3).text().trim();
-                            var fechaSalida = $row.find('td').eq(4).text().trim();
-                            var estado = $row.find('td').eq(6).text().trim();
+                            var clave = $(this).attr('idReserva') || '';
+                            var fechaEntrada = $row.find('td').eq(4).text().trim();
+                            var fechaSalida = $row.find('td').eq(5).text().trim();
+                            var estado = $row.find('td').eq(7).text().trim();
 
                             var $modal = $('#modal-editar-rol');
 

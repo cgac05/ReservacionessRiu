@@ -18,8 +18,8 @@
                 <li class="header">Menú de navegación</li>
 
                 <li>
-                    <a href="usuarios">
-                        <i class="fa fa-users"></i> <span>Usuarios</span>
+                    <a href="reservaciones">
+                        <i class="fa fa-users"></i> <span>Reservaciones</span>
                     </a>
                 </li>
                 
