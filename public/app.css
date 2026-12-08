@@ -1,0 +1,15 @@
+.content { min-height: 65vh; }
+.form-inline label { margin: 0 10px 10px 0; }
+.form-inline .form-control { margin-left: 4px; }
+.room-option { display: block; margin: 8px 0; font-weight: normal; }
+.status-message { margin: 12px 0; }
+.status-filters { display: inline-block; margin: 6px 12px; border: 0; }
+.status-filters legend { margin: 0; font-size: 14px; font-weight: 700; }
+.status-filters label { margin: 0 8px 0 0; font-weight: normal; }
+.pagination-controls { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+.inline-form { display: inline; }
+.guest-header-loyal { background: #111 !important; color: #d4af37 !important; }
+.guest-header-loyal .widget-user-username, .guest-header-loyal .widget-user-desc { color: #d4af37 !important; }
+.phone-country { margin-bottom: 6px; }
+.page-actions { margin-bottom: 15px; }
+@media print { .no-print, .main-header, .main-sidebar, .main-footer, .content-header { display: none !important; } .content-wrapper { margin: 0 !important; min-height: 0 !important; } .content { padding: 0 !important; } }

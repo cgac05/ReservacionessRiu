@@ -1,0 +1,21 @@
+<div class="ticket panel panel-default">
+  <div class="panel-heading"><strong>Ticket de reservación</strong> · <code><%= reservation._id %></code></div>
+  <div class="panel-body">
+    <div class="row">
+      <div class="col-sm-6"><h4>Huésped</h4><p><%= reservation.cliente.nombre %> <%= reservation.cliente.apellido %></p><p><%= reservation.cliente.email %></p><% if (reservation.cliente.telefono) { %><p>Teléfono: +<%= reservation.cliente.codigo_pais || '52' %> <%= formatPhone(reservation.cliente.telefono) %></p><% } %></div>
+      <div class="col-sm-6"><h4>Estancia</h4><p>Entrada: <%= reservation.fecha_entrada.toISOString().slice(0, 10) %></p><p>Salida: <%= reservation.fecha_salida.toISOString().slice(0, 10) %> · <%= reservation.noches %> noche(s)</p><p>Estado: <%= reservation.estado %></p></div>
+    </div>
+    <h4>Detalle de habitaciones (precio con IVA incluido)</h4>
+    <div class="table-responsive"><table class="table table-bordered">
+      <thead><tr><th>Habitación</th><th>Tipo</th><th>Precio por noche</th><th>Noches</th><th>Base sin IVA</th><th>IVA incluido (<%= lines[0]?.iva_porcentaje || 16 %>%)</th><th>Total</th></tr></thead>
+      <tbody><% lines.forEach((line) => { %><tr><td><%= line.numero %></td><td><%= line.tipo_nombre %></td><td>$<%= line.precio_noche.toString() %></td><td><%= reservation.noches %></td><td>$<%= line.base.toString() %></td><td>$<%= line.iva.toString() %></td><td>$<%= line.total.toString() %></td></tr><% }) %></tbody>
+      <tfoot><tr><th colspan="4">Totales</th><th>$<%= base.toString() %></th><th>$<%= iva.toString() %></th><th>$<%= total.toString() %></th></tr></tfoot>
+    </table></div>
+    <div class="row"><div class="col-sm-6"><p>Pago acumulado: $<%= reservation.pagado.toString() %></p><p>Saldo pendiente: $<%= reservation.saldo.toString() %></p></div>
+      <div class="col-sm-6 text-right"><h3>Total de reservación: $<%= total.toString() %></h3></div></div>
+    <h4>Pagos registrados</h4>
+    <% if (!payments.length) { %><p>No hay pagos registrados.</p><% } else { %><div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Fecha</th><th>Método</th><th>Referencia</th><th>Monto</th></tr></thead><tbody><% payments.forEach((payment) => { %><tr><td><%= payment.fecha_pago.toISOString().slice(0, 10) %></td><td><%= payment.metodo_pago %></td><td><%= payment.referencia || '—' %></td><td>$<%= payment.monto.toString() %></td></tr><% }) %></tbody></table></div><% } %>
+    <p class="text-muted">Ticket informativo de reservación. El precio de habitación incluye IVA desglosado; no es un CFDI.</p>
+  </div>
+  <div class="panel-footer no-print"><button class="btn btn-primary" type="button" onclick="window.print()">Imprimir ticket</button> <a class="btn btn-default" href="/reservaciones">Volver a reservaciones</a></div>
+</div>

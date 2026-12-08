@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | Reservaciones Riu</title>
+  <link rel="stylesheet" href="/assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/adminlte/css/AdminLTE.min.css">
+  <link rel="stylesheet" href="/assets/adminlte/css/skins/skin-blue.min.css">
+  <link rel="stylesheet" href="/public/app.css">
+</head>
+<body class="hold-transition skin-blue sidebar-mini">
+<div class="wrapper">
+  <% if (showNavigation !== false) { %><header class="main-header"><a href="/reservaciones" class="logo"><span class="logo-lg"><b>Reservaciones</b> Riu</span></a>
+    <nav class="navbar navbar-static-top"><span class="navbar-text">Administración hotelera</span><form method="post" action="/auth/logout" class="navbar-form navbar-right"><button class="btn btn-default btn-sm">Cerrar sesión</button></form></nav>
+  </header>
+  <aside class="main-sidebar"><section class="sidebar"><ul class="sidebar-menu">
+    <li class="header">MENÚ PRINCIPAL</li>
+    <li><a href="/reservaciones"><span>Reservaciones</span></a></li>
+    <li><a href="/habitaciones"><span>Habitaciones</span></a></li>
+    <li><a href="/clientes"><span>Clientes</span></a></li>
+  </ul></section></aside><% } %>
+  <main class="<%= showNavigation === false ? 'login-page' : 'content-wrapper' %>"><% if (showNavigation !== false) { %><section class="content-header"><h1><%= title %></h1></section><% } %>
+    <section class="content">
+      <!-- page solo contiene una ruta de plantilla constante definida por los controladores. -->
+      <%- include(page) %>
+    </section>
+  </main>
+  <% if (showNavigation !== false) { %><footer class="main-footer"><strong>Reservaciones Riu</strong></footer><% } %>
+</div>
+<script src="/assets/jquery/jquery.min.js"></script>
+<script src="/assets/bootstrap/js/bootstrap.min.js"></script>
+<script src="/assets/adminlte/js/adminlte.min.js"></script>
+<script src="/public/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<% if (query.creada) { %><div class="alert alert-success">Reservación creada: <strong><%= query.creada %></strong></div><% } %>
+<% if (query.actualizada) { %><div class="alert alert-success">Reservación actualizada: <strong><%= query.actualizada %></strong></div><% } %>
+<% if (query.cancelada) { %><div class="alert alert-success">Reservación cancelada: <strong><%= query.cancelada %></strong></div><% } %>
+<div class="clearfix page-actions"><a class="btn btn-primary pull-right" href="/reservaciones/nueva"><i class="fa fa-plus"></i> Nueva reservación</a></div>
+<div class="panel panel-default"><div class="panel-heading">Filtros</div><div class="panel-body">
+  <form method="get" action="/reservaciones" class="form-inline">
+    <label>Entrada desde <input class="form-control" type="date" name="desde" value="<%= query.desde || '' %>"></label>
+    <label>Salida hasta <input class="form-control" type="date" name="hasta" value="<%= query.hasta || '' %>"></label>
+    <label>Tipo <select class="form-control" name="tipo"><option value="">Todos</option><% types.forEach((type) => { %><option value="<%= type.nombre %>" <%= query.tipo === type.nombre ? 'selected' : '' %>><%= type.nombre %></option><% }) %></select></label>
+    <label>ID de MongoDB <input class="form-control" type="search" name="id" minlength="24" maxlength="24" value="<%= query.id || '' %>"></label>
+    <fieldset class="status-filters"><legend>Estados</legend><% allowedStates.forEach((state) => { %><label><input type="checkbox" name="estado" value="<%= state %>" <%= selectedStates.includes(state) ? 'checked' : '' %>> <%= state %></label><% }) %></fieldset>
+    <label><input type="checkbox" name="conSaldo" value="1" <%= query.conSaldo === '1' ? 'checked' : '' %>> Con saldo</label>
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    <a class="btn btn-default" href="/reservaciones">Limpiar</a>
+  </form>
+</div></div>
+<div class="panel panel-default"><div class="panel-heading">Reservaciones</div><div class="table-responsive"><table class="table table-striped">
+  <thead><tr><th>ID</th><th>Cliente</th><th>Entrada</th><th>Salida</th><th>Noches</th><th>Habitaciones</th><th>Tipo</th><th>Estado</th><th>Total</th><th>Saldo</th><th>Acciones</th></tr></thead>
+  <tbody><% if (!rows.length) { %><tr><td colspan="11">No hay reservaciones para los filtros seleccionados.</td></tr><% } %>
+  <% rows.forEach((row) => { %><tr><td><code><%= row._id %></code></td><td><%= row.cliente %></td><td><%= row.entrada %></td><td><%= row.salida %></td><td><%= row.noches %></td><td><%= row.habitaciones.join(', ') %></td><td><%= row.tipos.join(', ') %></td><td><%= row.estado %></td><td>$<%= row.total.toString() %></td><td>$<%= row.saldo.toString() %></td><td class="actions"><a class="btn btn-xs btn-info" href="/reservaciones/<%= row._id %>/ticket">Ticket</a> <% if (['Pendiente', 'Confirmada'].includes(row.estado)) { %><a class="btn btn-xs btn-default" href="/reservaciones/<%= row._id %>/editar">Editar</a> <% if (row.saldo.toString() !== '0.00') { %><a class="btn btn-xs btn-primary" href="/reservaciones/<%= row._id %>/pagos/nuevo">Registrar pago</a><% } %><a class="btn btn-xs btn-danger" href="/reservaciones/<%= row._id %>/cancelar">Cancelar</a><% } %></td></tr><% }) %></tbody>
+</table></div></div>
+<% if (paginas > 1) { %><nav class="pagination-controls" aria-label="Paginación"><span>Página <%= pagina %> de <%= paginas %> · <%= total %> reservaciones</span>
+  <% if (pagina > 1) { %><form method="get" action="/reservaciones" class="inline-form"><input type="hidden" name="pagina" value="<%= pagina - 1 %>"><% if (query.desde) { %><input type="hidden" name="desde" value="<%= query.desde %>"><% } %><% if (query.hasta) { %><input type="hidden" name="hasta" value="<%= query.hasta %>"><% } %><% if (query.tipo) { %><input type="hidden" name="tipo" value="<%= query.tipo %>"><% } %><% if (query.id) { %><input type="hidden" name="id" value="<%= query.id %>"><% } %><% if (query.conSaldo) { %><input type="hidden" name="conSaldo" value="1"><% } %><% selectedStates.forEach((state) => { %><input type="hidden" name="estado" value="<%= state %>"><% }) %><button class="btn btn-default">Anterior</button></form><% } %>
+  <% if (pagina < paginas) { %><form method="get" action="/reservaciones" class="inline-form"><input type="hidden" name="pagina" value="<%= pagina + 1 %>"><% if (query.desde) { %><input type="hidden" name="desde" value="<%= query.desde %>"><% } %><% if (query.hasta) { %><input type="hidden" name="hasta" value="<%= query.hasta %>"><% } %><% if (query.tipo) { %><input type="hidden" name="tipo" value="<%= query.tipo %>"><% } %><% if (query.id) { %><input type="hidden" name="id" value="<%= query.id %>"><% } %><% if (query.conSaldo) { %><input type="hidden" name="conSaldo" value="1"><% } %><% selectedStates.forEach((state) => { %><input type="hidden" name="estado" value="<%= state %>"><% }) %><button class="btn btn-default">Siguiente</button></form><% } %>
+</nav><% } %>
