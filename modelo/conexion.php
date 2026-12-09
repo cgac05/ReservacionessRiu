@@ -3,8 +3,8 @@
         static public function conectar() {
             $host = "localhost";
             $database = "reservacioneRiu";
-            $username = "user";
-            $password = "1234";
+            $username = getenv("RIU_LEGACY_SQL_USERNAME");
+            $password = getenv("RIU_LEGACY_SQL_PASSWORD");
             $puerto = "1433";
             // Asegúrese de que el nombre del driver sea el correcto para su sistema.
             // Puede encontrar los drivers ODBC instalados en el "Administrador de orígenes de datos ODBC" de Windows.

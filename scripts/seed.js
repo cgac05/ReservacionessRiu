@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { Decimal128 } = require('mongodb');
+const { Decimal128 } = require('mongoose').Types;
 const { readEnv } = require('../src/config/env');
 const { connectDatabase, closeDatabase } = require('../src/config/db');
 

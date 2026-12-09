@@ -1,4 +1,4 @@
-const { ObjectId, Decimal128 } = require('mongodb');
+const { ObjectId, Decimal128 } = require('mongoose').Types;
 const { operation } = require('./common');
 const { reservationOverlapFilter } = require('../lib/fechas');
 

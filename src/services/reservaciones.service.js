@@ -1,4 +1,4 @@
-const { ObjectId } = require('mongodb');
+const { ObjectId } = require('mongoose').Types;
 const { AppError } = require('../lib/errors');
 const { parseUtcDate, daysBetween, startOfToday } = require('../lib/fechas');
 const { toCents, fromCents, decimalCents } = require('../lib/dinero');

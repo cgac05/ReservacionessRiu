@@ -9,12 +9,19 @@ const { authenticate, TEST_USERNAME, TEST_PASSWORD } = require('../src/services/
 const { requireAuth } = require('../src/middleware/require-auth');
 const { readEnv } = require('../src/config/env');
 const { createApp } = require('../src/app');
-const { ObjectId, Decimal128 } = require('mongodb');
+const { ObjectId, Decimal128 } = require('mongoose').Types;
 const { createReservacionesService } = require('../src/services/reservaciones.service');
 const { apiController } = require('../src/controllers/api.controller');
 const { splitIncludedTax } = require('../src/lib/impuestos');
 const { createClientesRepository } = require('../src/repositories/clientes.repository');
 const { createPagosService } = require('../src/services/pagos.service');
+const Cliente = require('../src/models/cliente.model');
+const TipoHabitacion = require('../src/models/tipo-habitacion.model');
+const Habitacion = require('../src/models/habitacion.model');
+const Reservacion = require('../src/models/reservacion.model');
+const Pago = require('../src/models/pago.model');
+
+const testUri = 'mongodb+srv://u:p@x.mongodb.net';
 
 test('clientes normaliza el correo antes de guardar', async () => {
   let saved;
@@ -138,22 +145,73 @@ test('login acepta solo las credenciales de demostración', () => {
   assert.equal(authenticate('otro', TEST_PASSWORD), false);
 });
 
-test('configuración local usa MongoDB y base de desarrollo sin requerir .env', () => {
-  const config = readEnv({});
-  assert.equal(config.mongoUri, 'mongodb://127.0.0.1:27017');
+test('la configuración exige la URI de Atlas y conserva la base predeterminada', () => {
+  assert.throws(() => readEnv({}), {
+    message: 'Define MONGODB_URI en .env con la cadena mongodb+srv de Atlas'
+  });
+  const config = readEnv({ MONGODB_URI: testUri });
+  assert.equal(config.mongoUri, testUri);
   assert.equal(config.dbName, 'reservaciones_riu');
   assert.ok(config.sessionSecret.length >= 32);
 });
 
 test('la aplicación ensambla sus repositorios y controladores al arrancar', () => {
-  const app = createApp({ collection: () => ({}) }, readEnv({}));
+  const app = createApp({ collection: () => ({}) }, readEnv({ MONGODB_URI: testUri }));
   assert.equal(typeof app, 'function');
 });
 
 test('configuración de producción exige un secreto de sesión', () => {
-  assert.throws(() => readEnv({ NODE_ENV: 'production' }), /SESSION_SECRET/);
-  const config = readEnv({ NODE_ENV: 'production', SESSION_SECRET: 'a-production-secret-with-at-least-32-bytes' });
+  assert.throws(() => readEnv({ MONGODB_URI: testUri, NODE_ENV: 'production' }), /SESSION_SECRET/);
+  const config = readEnv({ MONGODB_URI: testUri, NODE_ENV: 'production', SESSION_SECRET: 'a-production-secret-with-at-least-32-bytes' });
   assert.equal(config.nodeEnv, 'production');
+});
+
+test('Cliente exige apellido y valida lada, correo y teléfono', () => {
+  const error = new Cliente({ nombre: 'Ana', email: 'inválido', codigo_pais: '999', telefono: '123' }).validateSync();
+  assert.equal(error.name, 'ValidationError');
+  assert.equal(error.errors.apellido.kind, 'required');
+  assert.equal(error.errors.codigo_pais.kind, 'enum');
+  assert.equal(error.errors.email.kind, 'regexp');
+  assert.equal(error.errors.telefono.kind, 'regexp');
+  assert.equal(new Cliente({ nombre: 'Ana', apellido: 'López', email: 'ana@example.com' }).validateSync(), undefined);
+});
+
+test('TipoHabitacion exige nombre y una tarifa positiva', () => {
+  const error = new TipoHabitacion({ capacidad: 2, precio_por_noche: '0.00' }).validateSync();
+  assert.equal(error.errors.nombre.kind, 'required');
+  assert.match(error.errors.precio_por_noche.message, /positivo/);
+});
+
+test('Habitacion exige número y tipo, y valida el estado', () => {
+  const error = new Habitacion({ piso: 1, estado: 'Ocupada' }).validateSync();
+  assert.equal(error.errors.numero.kind, 'required');
+  assert.equal(error.errors['tipo.tipo_id'].kind, 'required');
+  assert.equal(error.errors.estado.kind, 'enum');
+});
+
+test('Reservacion valida referencias, estado, teléfono y fechas', () => {
+  const entrada = new Date('2026-12-10T00:00:00Z');
+  const error = new Reservacion({
+    cliente: { telefono: '123' },
+    fecha_entrada: entrada,
+    fecha_salida: entrada,
+    estado: 'Ocupada',
+    habitaciones: [],
+    cancelacion: { penalizacion_pct: 10 }
+  }).validateSync();
+  assert.equal(error.errors['cliente.cliente_id'].kind, 'required');
+  assert.equal(error.errors['cliente.telefono'].kind, 'regexp');
+  assert.equal(error.errors.estado.kind, 'enum');
+  assert.equal(error.errors['cancelacion.penalizacion_pct'].kind, 'enum');
+  assert.match(error.errors.fecha_salida.message, /posterior/);
+  assert.match(error.errors.habitaciones.message, /entre 1 y 10/);
+});
+
+test('Pago exige reservación y valida el método y el monto', () => {
+  const error = new Pago({ monto: '-1.00', metodo_pago: 'Cheque' }).validateSync();
+  assert.equal(error.errors.reservacion_id.kind, 'required');
+  assert.equal(error.errors.metodo_pago.kind, 'enum');
+  assert.match(error.errors.monto.message, /positivo/);
 });
 
 test('requireAuth protege páginas y endpoints de API', () => {

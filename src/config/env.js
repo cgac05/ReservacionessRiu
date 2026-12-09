@@ -7,7 +7,10 @@ function readEnv(source = process.env) {
     throw new Error('PORT debe ser un entero entre 1 y 65535');
   }
   const nodeEnv = source.NODE_ENV || 'development';
-  const uri = source.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+  const uri = source.MONGODB_URI?.trim();
+  if (!uri) {
+    throw new Error('Define MONGODB_URI en .env con la cadena mongodb+srv de Atlas');
+  }
   const dbName = source.MONGODB_DB || 'reservaciones_riu';
   const localSessionSecret = 'reservaciones-riu-local-development-session-secret';
   const sessionSecret = source.SESSION_SECRET || (nodeEnv === 'production' ? '' : localSessionSecret);

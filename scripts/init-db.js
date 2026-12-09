@@ -1,22 +1,27 @@
-require('dotenv').config();
+const { createHash } = require('node:crypto');
 const { readEnv } = require('../src/config/env');
 const { connectDatabase, closeDatabase } = require('../src/config/db');
-const schemas = {
-  clientes: require('../src/models/schemas/clientes'),
-  tipos_habitacion: require('../src/models/schemas/tipos-habitacion'),
-  habitaciones: require('../src/models/schemas/habitaciones'),
-  pagos: require('../src/models/schemas/pagos'),
-  reservaciones: require('../src/models/schemas/reservaciones')
-};
-const indexes = require('../src/models/indexes');
+const { ObjectId } = require('mongoose').Types;
+const models = [
+  require('../src/models/cliente.model'),
+  require('../src/models/tipo-habitacion.model'),
+  require('../src/models/habitacion.model'),
+  require('../src/models/reservacion.model'),
+  require('../src/models/pago.model')
+];
 
 async function migrateLegacyReservationFields(db) {
   const reservations = db.collection('reservaciones');
   const payments = db.collection('pagos');
   for await (const reservation of reservations.find({ $or: [{ clave_reserva: { $exists: true } }, { pagos: { $exists: true } }] })) {
-    for (const legacyPayment of reservation.pagos || []) {
+    for (const [index, legacyPayment] of (reservation.pagos || []).entries()) {
+      // Una reejecución debe reutilizar el ID de los pagos legados que no tenían uno.
+      const legacyId = legacyPayment.pago_id ?? new ObjectId(createHash('sha256')
+        .update(`${reservation._id}:${index}`)
+        .digest('hex')
+        .slice(0, 24));
       const payment = {
-        _id: legacyPayment.pago_id || new (require('mongodb').ObjectId)(),
+        _id: legacyId,
         reservacion_id: reservation._id,
         fecha_pago: legacyPayment.fecha_pago,
         monto: legacyPayment.monto,
@@ -32,25 +37,22 @@ async function migrateLegacyReservationFields(db) {
 async function main() {
   const db = await connectDatabase(readEnv());
   try {
-    let existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((item) => item.name));
-    for (const [name, schema] of Object.entries(schemas)) {
-      if (!existing.has(name)) {
-        await db.createCollection(name, { validator: { $jsonSchema: schema }, validationLevel: 'strict', validationAction: 'error' });
-        existing.add(name);
+    const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((item) => item.name));
+    for (const Model of models) {
+      const name = Model.collection.name;
+      if (existing.has(name)) {
+        await db.command({ collMod: name, validator: {}, validationLevel: 'off' });
+      } else {
+        await Model.createCollection();
       }
     }
     if (existing.has('reservaciones')) {
-      await db.command({ collMod: 'reservaciones', validator: {}, validationLevel: 'off' });
       const reservationCollection = db.collection('reservaciones');
       const legacyIndex = (await reservationCollection.indexes()).find((index) => index.name === 'uq_reservaciones_clave');
       if (legacyIndex) await reservationCollection.dropIndex(legacyIndex.name);
     }
     await migrateLegacyReservationFields(db);
-    for (const [name, schema] of Object.entries(schemas)) {
-      await db.command({ collMod: name, validator: { $jsonSchema: schema }, validationLevel: 'strict', validationAction: 'error' });
-      if (indexes[name]) await db.collection(name).createIndexes(indexes[name]);
-    }
-    if (existing.has('counters')) await db.collection('counters').drop();
+    for (const Model of models) await Model.syncIndexes();
   } finally { await closeDatabase(); }
 }
 
