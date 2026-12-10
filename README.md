@@ -27,10 +27,20 @@ Guarda la configuración local en `.env`, que está excluido de Git. Los valores
 
 ### Sesión de demostración y pruebas
 
-- Usuario de demostración `admin`, contraseña `riu2026`. La sesión en memoria dura hasta ocho horas y se pierde al reiniciar la aplicación.
+- Usuario de demostración `admin`, contraseña `riu2026`. Las sesiones duran hasta ocho horas y se guardan en la colección `sesiones` de Atlas. **Salir** elimina la sesión.
 - `npm test` ejecuta pruebas de servicios, esquemas, vistas y la API con Supertest. No necesita Atlas.
 - `npm run db:verify` comprueba que Mongoose rechaza un cliente inválido sin conectarse a Atlas.
 - [Inicio rápido y recorrido manual](quickstart.md).
+
+## Despliegue en Vercel
+
+1. Tras revisar y confirmar los cambios, publica la rama con `git push -u origin alda`. Importa el repositorio en Vercel y usa la raíz como directorio del proyecto. Configura `alda` como rama de Preview, o como rama de producción si ese es el destino previsto.
+2. Agrega `MONGODB_URI`, `MONGODB_DB` y un `SESSION_SECRET` de al menos 32 bytes en **Settings → Environment Variables** para el entorno que vas a desplegar. Puedes generar el secreto con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. El runtime usa el entorno de producción y sirve HTTPS. Vercel administra el puerto.
+3. En **Atlas → Network Access**, agrega `0.0.0.0/0` si el despliegue usa IP de salida dinámica. Ese rango admite conexiones desde cualquier IP. Usa un usuario de Atlas dedicado con permisos sobre la base de demostración y protege el Preview, ya que el login de la aplicación usa credenciales públicas de demostración. Ejecuta `npm run db:init` desde un equipo autorizado antes del primer despliegue. `npm run db:seed` es opcional para cargar la muestra.
+4. El preset **Express** ejecuta `npm run vercel-build` por la configuración del repositorio. Deja el directorio de salida en el valor predeterminado. El script copia y verifica los recursos bajo `public/` en sus rutas finales. El builder elige `index.js` por delante de `src/app.js` e incluye `views/**/*` en la función. [Express en Vercel](https://vercel.com/docs/frameworks/backend/express) · [Código del builder](https://github.com/vercel/vercel/blob/main/packages/express/src/build.ts).
+5. Abre el URL HTTPS de **Preview** y comprueba que `/login` y, después de iniciar sesión, `/reservaciones`, `/habitaciones`, `/clientes` y `/reservaciones/nueva` devuelven `200`. En **Red** verifica los CSS, los scripts y las fotos bajo `/assets/`, `/public/`, `/recursos/` e `/imagenes/`. Comprueba que la cookie `riu.sid` tiene el atributo `Secure`, que Atlas tiene el registro de sesión en `sesiones` y que **Salir** revoca el acceso a la API.
+
+El bloqueo de disponibilidad funciona dentro de cada instancia de Node. Con varias instancias de Vercel, las solicitudes concurrentes pueden superar ese bloqueo al intentar reservar la misma habitación.
 
 ## Estructura del proyecto
 

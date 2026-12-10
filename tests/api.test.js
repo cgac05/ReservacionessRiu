@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
+const { MemoryStore } = require('express-session');
 const { Types: { ObjectId, Decimal128 }, Error: { CastError } } = require('mongoose');
 const { createApp } = require('../src/app');
 const { readEnv } = require('../src/config/env');
@@ -62,7 +63,7 @@ function fixture() {
       register: async () => payment
     }
   };
-  return { agent: request.agent(createApp(config, services)), services };
+  return { agent: request.agent(createApp(config, services, { store: new MemoryStore() })), services };
 }
 
 async function login(agent) {
@@ -75,6 +76,45 @@ test('la API exige sesión, incluidas las rutas que no existen', async () => {
   await agent.get('/api/clientes').expect(401).expect('Content-Type', /json/)
     .expect(({ body }) => assert.equal(body.error.code, 'UNAUTHENTICATED'));
   await agent.get('/api/desconocida').expect(401);
+});
+
+test('la entrada de Vercel comparte la conexión, reintenta y emite la cookie segura detrás del proxy', async (t) => {
+  const config = readEnv({
+    MONGODB_URI: 'mongodb+srv://u:p@x.mongodb.net',
+    NODE_ENV: 'production',
+    SESSION_SECRET: 'secreto-para-verificar-sesiones-de-prueba'
+  });
+  t.mock.method(require('../src/config/env'), 'readEnv', () => config);
+  const db = require('../src/config/db');
+  let attempts = 0;
+  let connectStarted;
+  let rejectConnection;
+  const started = new Promise((resolve) => { connectStarted = resolve; });
+  t.mock.method(db, 'connectDatabase', () => {
+    attempts += 1;
+    if (attempts > 1) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      rejectConnection = reject;
+      connectStarted();
+    });
+  });
+  const factory = require('../src/app');
+  t.mock.method(factory, 'createApp', (config, services, options) => {
+    return createApp(config, services, { ...options, store: new MemoryStore() });
+  });
+  const app = require('../index');
+  assert.equal(attempts, 0);
+
+  const first = request(app).get('/login').expect(500).then();
+  await started;
+  rejectConnection(new Error('Atlas no disponible'));
+  await first;
+
+  await Promise.all([request(app).get('/login').expect(200), request(app).get('/login').expect(200)]);
+  const login = await request(app).post('/auth/login').set('X-Forwarded-Proto', 'https')
+    .type('form').send({ usuario: TEST_USERNAME, contrasena: TEST_PASSWORD }).expect(302);
+  assert.match(login.headers['set-cookie'][0], /; Secure(?:;|$)/i);
+  assert.equal(attempts, 2);
 });
 
 test('clientes ofrece CRUD y conserva el contrato JSON de búsqueda y alta', async () => {

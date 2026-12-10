@@ -1,6 +1,9 @@
 const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+const mongoose = require('mongoose');
+const asyncRoute = require('./middleware/async-route');
 const { createCatalogosRepository } = require('./repositories/catalogos.repository');
 const { createClientesRepository } = require('./repositories/clientes.repository');
 const { createReservacionesRepository } = require('./repositories/reservaciones.repository');
@@ -31,15 +34,30 @@ function createServices() {
   };
 }
 
-function createApp(config, services = createServices()) {
-  const app = express();
+const sessionTtl = 8 * 60 * 60;
+
+function createApp(config, services = createServices(), { app = express(), store, connect } = {}) {
+  app.set('trust proxy', 1);
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.json({ limit: '32kb' }));
-  app.use(session({
-    name: 'riu.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: config.nodeEnv === 'production', maxAge: 8 * 60 * 60 * 1000 }
+  let sessionMiddleware;
+  app.use(asyncRoute(async (req, res, next) => {
+    if (connect) await connect();
+    if (!sessionMiddleware) {
+      sessionMiddleware = session({
+        name: 'riu.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false,
+        store: store ?? MongoStore.create({
+          client: mongoose.connection.getClient(),
+          dbName: config.dbName,
+          collectionName: 'sesiones',
+          ttl: sessionTtl
+        }),
+        cookie: { httpOnly: true, sameSite: 'lax', secure: config.nodeEnv === 'production', maxAge: sessionTtl * 1000 }
+      });
+    }
+    return sessionMiddleware(req, res, next);
   }));
   app.use((req, res, next) => { res.locals.authenticated = req.session?.authenticated === true; res.locals.showNavigation = true; next(); });
   app.use('/public', express.static(path.join(__dirname, '..', 'public')));

@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "vercel-build": "node scripts/preparar-estaticos.js",
     "db:init": "node scripts/init-db.js",
     "db:seed": "node scripts/seed.js",
     "db:verify": "node scripts/verify-schema.js",
@@ -19,6 +20,7 @@
   "dependencies": {
     "admin-lte": "2.4.4",
     "bootstrap": "3.4.1",
+    "connect-mongo": "^6.0.0",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
     "express": "^4.21.2",
