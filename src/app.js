@@ -16,11 +16,11 @@ const { requireAuth } = require('./middleware/require-auth');
 const { authController } = require('./controllers/auth.controller');
 const { validateBody } = require('./middleware/validate');
 
-function createApp(db, config) {
-  const catalogosRepository = createCatalogosRepository(db);
-  const clientesRepository = createClientesRepository(db);
-  const reservacionesRepository = createReservacionesRepository(db);
-  const pagosRepository = createPagosRepository(db);
+function createApp(config) {
+  const catalogosRepository = createCatalogosRepository();
+  const clientesRepository = createClientesRepository();
+  const reservacionesRepository = createReservacionesRepository();
+  const pagosRepository = createPagosRepository();
   const services = {
     catalogos: createCatalogosService(catalogosRepository),
     clientes: createClientesService(clientesRepository, reservacionesRepository),

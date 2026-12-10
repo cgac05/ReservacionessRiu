@@ -6,6 +6,7 @@ const { withLocks } = require('../lib/mutex');
 const { calculateCancellation } = require('../lib/cancelacion');
 const { validateTransition, validateEditedTotal } = require('../lib/estados-reservacion');
 const { IVA_PORCENTAJE, splitIncludedTax } = require('../lib/impuestos');
+const { normalizePhone, isValidPhone, isValidCountryCode } = require('../lib/telefonos');
 
 const ACTIVE_STATES = new Set(['Pendiente', 'Confirmada']);
 const VALID_STATES = new Set(['Pendiente', 'Confirmada', 'Cancelada', 'Finalizada']);
@@ -28,10 +29,11 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
     const nights = daysBetween(start, end);
     if (nights < 1 || nights > 365) throw new AppError('El rango debe ser de 1 a 365 noches', 400, 'INVALID_RANGE');
     const submittedRooms = input.habitaciones;
-    const roomIds = [...new Set(Array.isArray(submittedRooms) ? submittedRooms : submittedRooms ? [submittedRooms] : [])];
+    const rawRoomIds = Array.isArray(submittedRooms) ? submittedRooms : submittedRooms ? [submittedRooms] : [];
+    const roomIds = [...new Set(rawRoomIds.map((id) => String(id).toLowerCase()))];
     if (!roomIds.length || roomIds.length > 10 || roomIds.some((id) => !/^[a-f\d]{24}$/i.test(id))) throw new AppError('Selecciona entre 1 y 10 habitaciones válidas', 400, 'INVALID_ROOMS');
 
-    return withLocks(roomIds, async () => {
+    return withLocks([...roomIds, `cliente:${input.cliente_id.toLowerCase()}`], async () => {
       const client = await clientsRepository.findById(new ObjectId(input.cliente_id));
       if (!client) throw new AppError('No se encontró el cliente', 404, 'CLIENT_NOT_FOUND');
       const rooms = await repository.findRoomsForReservation(roomIds.map((id) => new ObjectId(id)));
@@ -58,8 +60,13 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
         throw new AppError('Activa el abono inicial para enviar sus datos', 400, 'INVALID_INITIAL_PAYMENT');
       }
 
+      const telefono = normalizePhone(client.telefono);
       const reservation = {
-        cliente: { cliente_id: client._id, nombre: client.nombre, apellido: client.apellido, email: client.email, codigo_pais: client.codigo_pais, telefono: client.telefono },
+        cliente: {
+          cliente_id: client._id, nombre: client.nombre, apellido: client.apellido, email: client.email,
+          codigo_pais: isValidCountryCode(client.codigo_pais) ? String(client.codigo_pais) : null,
+          telefono: isValidPhone(telefono) ? telefono : null
+        },
         fecha_reservacion: createdAt, fecha_entrada: start, fecha_salida: end, noches: nights, estado: status,
         habitaciones: snapshots, reembolsos: [], cancelacion: null,
         total: fromCents(totalCents), pagado: fromCents(paidCents), saldo: fromCents(totalCents - paidCents), creada_en: createdAt, actualizada_en: null

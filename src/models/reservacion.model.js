@@ -46,7 +46,8 @@ const schema = new Schema({
     required: [true, 'La fecha de salida es obligatoria'],
     validate: {
       validator(value) {
-        const entrada = this.fecha_entrada ?? this.get?.('fecha_entrada');
+        // En una actualización, la fecha nueva vive en $set y la anterior en el filtro.
+        const entrada = this.fecha_entrada ?? this.get?.('fecha_entrada') ?? this.getFilter?.().fecha_entrada;
         return entrada == null || value > new Date(entrada);
       },
       message: 'La fecha de salida debe ser posterior a la fecha de entrada'

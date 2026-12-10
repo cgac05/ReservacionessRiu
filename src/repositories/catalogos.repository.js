@@ -1,21 +1,61 @@
-const { ObjectId, Decimal128 } = require('mongoose').Types;
+const TipoHabitacion = require('../models/tipo-habitacion.model');
+const Habitacion = require('../models/habitacion.model');
+const Reservacion = require('../models/reservacion.model');
+const { AppError } = require('../lib/errors');
 const { operation } = require('./common');
 
-function createCatalogosRepository(db) {
+const updateOptions = { new: true, runValidators: true, context: 'query' };
+
+function createCatalogosRepository() {
   return {
-    listTypes: () => operation('listTypes', () => db.collection('tipos_habitacion').find({ activo: true }).sort({ nombre: 1 }).toArray()),
-    createType: (type) => operation('createType', () => db.collection('tipos_habitacion').insertOne({ ...type, precio_por_noche: Decimal128.fromString(type.precio_por_noche) })),
-    listRooms: () => operation('listRooms', () => db.collection('habitaciones').aggregate([
-      { $match: { estado: { $ne: 'Baja' } } },
-      { $lookup: { from: 'tipos_habitacion', localField: 'tipo.tipo_id', foreignField: '_id', as: '_tipo' } },
-      { $project: { numero: 1, piso: 1, estado: 1, tipo: { $arrayElemAt: ['$_tipo.nombre', 0] } } },
-      { $sort: { numero: 1 } }
-    ]).toArray()),
-    createRoom: async ({ numero, piso, tipoId }) => operation('createRoom', async () => {
-      const id = new ObjectId(tipoId);
-      const type = await db.collection('tipos_habitacion').findOne({ _id: id, activo: true });
+    listTypes: () => operation('listTypes', () => TipoHabitacion.find({ activo: true })
+      .select('nombre descripcion capacidad precio_por_noche').sort({ nombre: 1 }).lean()),
+    createType: (type) => operation('createType', async () => {
+      const { _id } = await TipoHabitacion.create(type);
+      return { insertedId: _id };
+    }),
+    listRooms: () => operation('listRooms', async () => {
+      const rooms = await Habitacion.find({ estado: { $ne: 'Baja' } }).select('numero piso estado tipo')
+        .populate('tipo.tipo_id', 'nombre precio_por_noche').sort({ numero: 1 }).lean();
+      return rooms.map((room) => ({ ...room, tipo: room.tipo?.tipo_id?.nombre ?? room.tipo?.nombre }));
+    }),
+    createRoom: ({ numero, piso, tipoId }) => operation('createRoom', async () => {
+      const type = await TipoHabitacion.findOne({ _id: tipoId, activo: true }).select('nombre').lean();
       if (!type) return { acknowledged: false };
-      return db.collection('habitaciones').insertOne({ numero, piso, estado: 'Disponible', tipo: { tipo_id: id, nombre: type.nombre } });
+      const { _id } = await Habitacion.create({ numero, piso, tipo: { tipo_id: type._id, nombre: type.nombre } });
+      return { acknowledged: true, insertedId: _id };
+    }),
+    findTypeById: (id) => operation('findTypeById', () => TipoHabitacion.findById(id).lean()),
+    updateType: (id, values) => operation('updateType', () => TipoHabitacion.db.transaction(async (session) => {
+      const type = await TipoHabitacion.findByIdAndUpdate(id, { $set: values }, { ...updateOptions, session }).lean();
+      if (type && values.nombre !== undefined) {
+        await Habitacion.updateMany(
+          { 'tipo.tipo_id': type._id, 'tipo.nombre': { $ne: type.nombre } },
+          { $set: { 'tipo.nombre': type.nombre } },
+          { session, runValidators: true }
+        );
+      }
+      return type;
+    })),
+    deleteType: (id) => operation('deleteType', async () => {
+      if (await Habitacion.exists({ 'tipo.tipo_id': id })) {
+        throw new AppError('El tipo está asignado a habitaciones', 409, 'IN_USE');
+      }
+      return TipoHabitacion.deleteOne({ _id: id });
+    }),
+    findRoomById: (id) => operation('findRoomById', () => Habitacion.findById(id).lean()),
+    updateRoom: (id, { tipoId, ...values }) => operation('updateRoom', async () => {
+      const type = await TipoHabitacion.findOne({ _id: tipoId, activo: true }).select('nombre').lean();
+      if (!type) throw new AppError('El tipo de habitación no está activo', 400, 'INVALID_ROOM_TYPE');
+      return Habitacion.findByIdAndUpdate(
+        id, { $set: { ...values, tipo: { tipo_id: type._id, nombre: type.nombre } } }, updateOptions
+      ).lean();
+    }),
+    deleteRoom: (id) => operation('deleteRoom', async () => {
+      if (await Reservacion.exists({ 'habitaciones.habitacion_id': id, estado: { $in: ['Pendiente', 'Confirmada'] } })) {
+        throw new AppError('La habitación tiene reservaciones activas', 409, 'IN_USE');
+      }
+      return Habitacion.deleteOne({ _id: id });
     })
   };
 }
