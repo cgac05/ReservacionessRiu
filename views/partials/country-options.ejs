@@ -1,0 +1,7 @@
+<% [
+  ['52', '🇲🇽 México'], ['1', '🇺🇸 Estados Unidos / 🇨🇦 Canadá'], ['502', '🇬🇹 Guatemala'],
+  ['501', '🇧🇿 Belice'], ['504', '🇭🇳 Honduras'], ['503', '🇸🇻 El Salvador'], ['505', '🇳🇮 Nicaragua'],
+  ['506', '🇨🇷 Costa Rica'], ['507', '🇵🇦 Panamá'], ['57', '🇨🇴 Colombia'], ['58', '🇻🇪 Venezuela'],
+  ['593', '🇪🇨 Ecuador'], ['51', '🇵🇪 Perú'], ['56', '🇨🇱 Chile'], ['54', '🇦🇷 Argentina'],
+  ['55', '🇧🇷 Brasil'], ['34', '🇪🇸 España']
+].forEach(([code, country]) => { %><option value="<%= code %>"><%= country %> (+<%= code %>)</option><% }) %>

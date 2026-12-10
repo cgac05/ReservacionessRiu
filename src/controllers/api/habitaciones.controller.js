@@ -8,11 +8,11 @@ function habitacionesController(catalogos) {
     /** GET /api/habitaciones/:id, sin cuerpo. 200 con la habitación o 404. */
     async get(req, res) { return sendJson(res, await catalogos.getRoom(req.params.id)); },
 
-    /** POST /api/habitaciones, número, piso e ID de tipo. 201 con Location o 302. */
+    /** POST /api/habitaciones, número, piso e ID de tipo. 201 con Location. */
     async create(req, res) {
       const { insertedId } = await catalogos.createRoom(req.body);
       const room = await catalogos.getRoom(insertedId);
-      return sendCreated(req, res, room, `/api/habitaciones/${insertedId}`, '/habitaciones');
+      return sendCreated(res, room, `/api/habitaciones/${insertedId}`);
     },
 
     /** PUT /api/habitaciones/:id, número, piso, tipo y estado opcional. 200, 400 o 404. */

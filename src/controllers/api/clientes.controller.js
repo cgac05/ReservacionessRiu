@@ -28,11 +28,10 @@ function clientesController(clientes) {
     /** GET /api/clientes/:id, sin cuerpo. 200 con el cliente y hasta cinco reservas, o 404. */
     async get(req, res) { return sendJson(res, await clientes.getDetail(req.params.id)); },
 
-    /** POST /api/clientes, contacto del huésped. 201 con client y Location, o 302 para formulario. */
+    /** POST /api/clientes, contacto del huésped. 201 con client y Location. */
     async create(req, res) {
       const client = await clientes.create(req.body);
-      const name = encodeURIComponent(`${client.nombre} ${client.apellido}`);
-      return sendCreated(req, res, { client }, `/api/clientes/${client._id}`, `/clientes?creado=${name}`);
+      return sendCreated(res, { client }, `/api/clientes/${client._id}`);
     },
 
     /** PUT /api/clientes/:id, contacto editable. 200 con client actualizado, 400 o 404. */

@@ -1,0 +1,5 @@
+<div class="form-group"><label>Nombre <input required maxlength="100" class="form-control" name="nombre"></label></div>
+<div class="form-group"><label>Apellido <input required maxlength="100" class="form-control" name="apellido"></label></div>
+<div class="form-group"><label>Correo <input required type="email" maxlength="150" class="form-control" name="email"></label></div>
+<div class="form-group"><label>País <select class="form-control" name="codigo_pais"><%- include('country-options') %></select></label></div>
+<div class="form-group"><label>Teléfono <input maxlength="12" pattern="[0-9 ]{7,12}" type="tel" inputmode="numeric" class="form-control phone-input" name="telefono" placeholder="614 123 4567"></label></div>

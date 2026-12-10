@@ -43,6 +43,8 @@ function createApp(config, services = createServices()) {
   }));
   app.use((req, res, next) => { res.locals.authenticated = req.session?.authenticated === true; res.locals.showNavigation = true; next(); });
   app.use('/public', express.static(path.join(__dirname, '..', 'public')));
+  app.use('/recursos', express.static(path.join(__dirname, '..', 'vistas', 'recursos')));
+  app.use('/imagenes', express.static(path.join(__dirname, '..', 'vistas', 'imagenes')));
   app.use('/assets/adminlte', express.static(path.join(process.cwd(), 'node_modules', 'admin-lte', 'dist')));
   app.use('/assets/bootstrap', express.static(path.join(process.cwd(), 'node_modules', 'bootstrap', 'dist')));
   app.use('/assets/jquery', express.static(path.join(process.cwd(), 'node_modules', 'jquery', 'dist')));

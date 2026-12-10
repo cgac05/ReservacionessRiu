@@ -1,5 +1,10 @@
 <div class="row">
   <div class="col-md-4">
+    <a href="/reservaciones" class="btn btn-success btn-block margin-bottom">Volver a las reservaciones</a>
+    <div class="box box-solid">
+      <div class="box-header with-border"><h2 class="box-title">Estado de la reservación</h2></div>
+      <div class="box-body" id="estado-nueva-reserva" aria-live="polite">Pendiente</div>
+    </div>
     <div class="box box-widget widget-user" id="guest-card">
       <div class="widget-user-header bg-gray" id="guest-card-header">
         <h3 class="widget-user-username" id="guest-name">Buscar huésped</h3>
@@ -7,8 +12,8 @@
       </div>
       <div class="widget-user-image"><img class="img-circle" src="/assets/adminlte/img/user2-160x160.jpg" alt="Foto predeterminada de usuario"></div>
       <div class="box-footer">
-        <form id="client-search-form">
-          <div class="form-group"><label for="buscar-codigo-pais">Teléfono</label><select id="buscar-codigo-pais" class="form-control phone-country" aria-label="País del teléfono"><option value="52" selected>🇲🇽 México (+52)</option><option value="1">🇺🇸 Estados Unidos / 🇨🇦 Canadá (+1)</option><option value="502">🇬🇹 Guatemala (+502)</option><option value="501">🇧🇿 Belice (+501)</option><option value="504">🇭🇳 Honduras (+504)</option><option value="503">🇸🇻 El Salvador (+503)</option><option value="505">🇳🇮 Nicaragua (+505)</option><option value="506">🇨🇷 Costa Rica (+506)</option><option value="507">🇵🇦 Panamá (+507)</option><option value="57">🇨🇴 Colombia (+57)</option><option value="58">🇻🇪 Venezuela (+58)</option><option value="593">🇪🇨 Ecuador (+593)</option><option value="51">🇵🇪 Perú (+51)</option><option value="56">🇨🇱 Chile (+56)</option><option value="54">🇦🇷 Argentina (+54)</option><option value="55">🇧🇷 Brasil (+55)</option><option value="34">🇪🇸 España (+34)</option></select><div class="input-group"><span class="input-group-addon">+<span id="search-dial-code">52</span></span><input id="buscar-telefono" class="form-control phone-input" type="tel" required maxlength="12" autocomplete="tel-national" inputmode="numeric" placeholder="614 123 4567"></div><p class="help-block">Hasta 10 dígitos nacionales.</p></div>
+        <form id="client-search-form" method="post">
+          <div class="form-group"><label for="buscar-codigo-pais">Teléfono</label><select id="buscar-codigo-pais" name="codigo_pais" class="form-control phone-country" aria-label="País del teléfono"><%- include('../partials/country-options') %></select><div class="input-group"><span class="input-group-addon">+<span id="search-dial-code">52</span></span><input id="buscar-telefono" name="telefono" pattern="[0-9 ]{7,12}" class="form-control phone-input" type="tel" required maxlength="12" autocomplete="tel-national" inputmode="numeric" placeholder="614 123 4567"></div><p class="help-block">Hasta 10 dígitos nacionales.</p></div>
           <button class="btn btn-default btn-block" type="submit">Buscar huésped</button>
           <div id="client-search-message" class="status-message" aria-live="polite"></div>
         </form>
@@ -23,11 +28,11 @@
         <div id="client-registration" hidden>
           <hr>
           <p id="client-registration-title"><strong>Registrar huésped nuevo</strong></p>
-          <form id="client-form">
+          <form id="client-form" method="post">
             <div class="form-group"><label for="nuevo-nombre">Nombre</label><input id="nuevo-nombre" required maxlength="100" class="form-control" name="nombre"></div>
             <div class="form-group"><label for="nuevo-apellido">Apellido</label><input id="nuevo-apellido" required maxlength="100" class="form-control" name="apellido"></div>
             <div class="form-group"><label for="nuevo-email">Correo</label><input id="nuevo-email" required type="email" maxlength="150" class="form-control" name="email"></div>
-            <div class="form-group"><label for="nuevo-codigo-pais">Teléfono</label><select id="nuevo-codigo-pais" class="form-control phone-country" name="codigo_pais" aria-label="País del teléfono"><option value="52" selected>🇲🇽 México (+52)</option><option value="1">🇺🇸 Estados Unidos / 🇨🇦 Canadá (+1)</option><option value="502">🇬🇹 Guatemala (+502)</option><option value="501">🇧🇿 Belice (+501)</option><option value="504">🇭🇳 Honduras (+504)</option><option value="503">🇸🇻 El Salvador (+503)</option><option value="505">🇳🇮 Nicaragua (+505)</option><option value="506">🇨🇷 Costa Rica (+506)</option><option value="507">🇵🇦 Panamá (+507)</option><option value="57">🇨🇴 Colombia (+57)</option><option value="58">🇻🇪 Venezuela (+58)</option><option value="593">🇪🇨 Ecuador (+593)</option><option value="51">🇵🇪 Perú (+51)</option><option value="56">🇨🇱 Chile (+56)</option><option value="54">🇦🇷 Argentina (+54)</option><option value="55">🇧🇷 Brasil (+55)</option><option value="34">🇪🇸 España (+34)</option></select><div class="input-group"><span class="input-group-addon">+<span id="registration-dial-code">52</span></span><input id="nuevo-telefono" required type="tel" maxlength="12" inputmode="numeric" class="form-control phone-input" name="telefono" placeholder="614 123 4567"></div><p class="help-block">Se guardarán únicamente los dígitos, hasta 10.</p></div>
+            <div class="form-group"><label for="nuevo-codigo-pais">Teléfono</label><select id="nuevo-codigo-pais" class="form-control phone-country" name="codigo_pais" aria-label="País del teléfono"><%- include('../partials/country-options') %></select><div class="input-group"><span class="input-group-addon">+<span id="registration-dial-code">52</span></span><input id="nuevo-telefono" pattern="[0-9 ]{7,12}" required type="tel" maxlength="12" inputmode="numeric" class="form-control phone-input" name="telefono" placeholder="614 123 4567"></div><p class="help-block">Se guardarán únicamente los dígitos, hasta 10.</p></div>
             <button id="create-client" class="btn btn-default btn-block" type="submit">Registrar y seleccionar huésped</button>
             <div id="client-message" class="status-message" aria-live="polite"></div>
           </form>
@@ -36,8 +41,8 @@
     </div>
   </div>
   <div class="col-md-8">
-    <form method="post" action="/api/reservaciones" id="reservation-form" class="panel panel-default">
-      <div class="panel-heading">Datos de la reservación</div><div class="panel-body">
+    <form method="post" id="reservation-form" class="box box-info">
+      <div class="box-header with-border"><h2 class="box-title">Datos de la reservación</h2></div><div class="box-body">
         <input type="hidden" name="cliente_id" id="cliente_id">
         <div id="reservation-validation-message" class="alert alert-warning" role="alert" aria-live="assertive" hidden></div>
         <p id="selected-guest-message" class="help-block">Busca y selecciona un huésped en la ficha para continuar.</p>

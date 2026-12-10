@@ -1,7 +1,13 @@
-<div class="panel panel-default"><div class="panel-heading">Cancelar <%= reservation._id %></div><div class="panel-body">
-  <p>Cliente: <%= reservation.cliente.nombre %> <%= reservation.cliente.apellido %></p>
-  <p>Entrada: <%= reservation.fecha_entrada.toISOString().slice(0, 10) %> · Pagado: $<%= reservation.pagado.toString() %></p>
-  <p>Penalización: <strong><%= penaltyPercent %>%</strong> · Reembolso: <strong>$<%= refund.toString() %></strong></p>
-  <p>La cancelación libera las habitaciones y queda registrada en el historial de la reservación.</p>
-  <form method="post" action="/api/reservaciones/<%= reservation._id %>/cancelar"><button class="btn btn-danger">Confirmar cancelación</button> <a class="btn btn-default" href="/reservaciones">Volver</a></form>
-</div></div>
+<div class="box box-warning">
+  <div class="box-header with-border"><h2 class="box-title">Cancelar <%= reservation._id %></h2></div>
+  <div class="box-body">
+    <p>Cliente: <%= reservation.cliente.nombre %> <%= reservation.cliente.apellido %></p>
+    <p>Entrada: <%= reservation.fecha_entrada.toISOString().slice(0, 10) %> · Pagado: $<%= reservation.pagado.toString() %></p>
+    <p>Penalización: <strong><%= penaltyPercent %>%</strong> · Reembolso: <strong>$<%= refund.toString() %></strong></p>
+    <p id="cancelacion-estado" role="status">La cancelación libera las habitaciones y queda registrada en el historial.</p>
+    <form id="cancelar-reserva-individual" method="post" data-id="<%= reservation._id %>">
+      <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
+    </form>
+    <a class="btn btn-default" href="/reservaciones">Volver</a>
+  </div>
+</div>

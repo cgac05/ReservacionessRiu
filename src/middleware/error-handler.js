@@ -1,7 +1,7 @@
 const logger = require('../lib/logger');
 const { AppError } = require('../lib/errors');
 const { databaseError } = require('../lib/database-error');
-const { isApiRequest, isHtmlForm } = require('../lib/request-format');
+const { isApiRequest } = require('../lib/request-format');
 const { serializar } = require('../lib/serializar');
 
 function publicError(error) {
@@ -19,7 +19,7 @@ function errorHandler(error, req, res, next) {
     logger.error({ err: { name: error.name, message: error.message, stack: error.stack }, path: req.path, method: req.method }, 'petición fallida');
   }
   const safeMessage = status < 500 ? message : 'Ocurrió un error interno.';
-  if ((!isApiRequest(req) && req.accepts('html')) || isHtmlForm(req)) {
+  if (!isApiRequest(req) && req.accepts('html')) {
     return res.status(status).render('layouts/main', { title: 'Error', page: '../pages/error', message: safeMessage });
   }
   const response = { code, message: safeMessage };

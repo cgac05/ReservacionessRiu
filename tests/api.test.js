@@ -187,25 +187,12 @@ test('el middleware traduce errores de Mongoose y oculta errores inesperados', a
     .expect({ error: { code: 'INTERNAL_ERROR', message: 'Ocurrió un error interno.' } });
 });
 
-test('los formularios de alta, edición y cancelación conservan sus redirecciones', async () => {
+test('la API devuelve JSON y retira los POST de edición y cancelación', async () => {
   const { agent } = fixture();
   await login(agent);
+  await agent.post('/api/clientes').type('form').set('Accept', 'text/html').send(clientInput)
+    .expect(201).expect('Content-Type', /json/).expect('Location', '/api/clientes/' + id);
   const path = '/api/reservaciones/' + id;
-  const dates = { fecha_entrada: '2027-01-01', fecha_salida: '2027-01-02', estado: 'Confirmada' };
-  for (const [url, body, redirect] of [
-    ['/api/tipos-habitacion', { nombre: 'Doble' }, '/habitaciones'],
-    ['/api/habitaciones', { numero: '101' }, '/habitaciones'],
-    ['/api/clientes', clientInput, '/clientes?creado=Ana%20R%C3%ADos'],
-    ['/api/reservaciones', { cliente_id: String(id) }, '/reservaciones/' + id + '/ticket'],
-    [path + '/pagos', { monto: '20.00' }, '/reservaciones'],
-    [path, dates, '/reservaciones?actualizada=' + id],
-    [path + '/cancelar', {}, '/reservaciones?cancelada=' + id]
-  ]) {
-    await agent.post(url).type('form').set('Accept', 'text/html, application/json;q=0.5').send(body)
-      .expect(302).expect('Location', redirect);
-  }
-  await agent.post('/api/clientes').type('form').set('Accept', 'text/html;q=0.5, application/json').send(clientInput)
-    .expect(201).expect('Location', '/api/clientes/' + id);
-  await agent.post(path).send(dates).expect(200);
-  await agent.post(path + '/cancelar').send({}).expect(200);
+  await agent.post(path).send({}).expect(404);
+  await agent.post(path + '/cancelar').send({}).expect(404);
 });

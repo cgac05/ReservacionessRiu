@@ -58,7 +58,7 @@ function requiredRoom(room) {
 
 function createCatalogosService(repository) {
   return {
-    listTypes: () => repository.listTypes(),
+    listTypes: (includeInactive) => repository.listTypes(includeInactive),
     listRooms: () => repository.listRooms(),
     async listApiRooms(query) {
       return repository.listRoomsWithType(roomFilters(query));

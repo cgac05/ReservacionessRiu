@@ -13,8 +13,8 @@ function roomsWithType(filter) {
 
 function createCatalogosRepository() {
   return {
-    listTypes: () => operation('listTypes', () => TipoHabitacion.find({ activo: true })
-      .select('nombre descripcion capacidad precio_por_noche').sort({ nombre: 1 }).lean()),
+    listTypes: (includeInactive = false) => operation('listTypes', () => TipoHabitacion.find(includeInactive ? {} : { activo: true })
+      .select('nombre descripcion capacidad precio_por_noche activo').sort({ nombre: 1 }).lean()),
     createType: (type) => operation('createType', async () => {
       const { _id } = await TipoHabitacion.create(type);
       return { insertedId: _id };

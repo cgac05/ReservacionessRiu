@@ -2,26 +2,23 @@ const { dateInputToday } = require('../lib/fechas');
 const { allowedStates, reservationFilters } = require('../lib/reservation-filters');
 const { formatPhone } = require('../lib/telefonos');
 
-function pagesController({ catalogos, clientes, reservaciones, pagos }) {
+function pagesController({ catalogos, reservaciones, pagos }) {
   return {
     async home(req, res) { res.redirect('/reservaciones'); },
     async reservations(req, res) {
       const query = req.query;
       const filters = reservationFilters(query);
-      const result = await reservaciones.list(filters);
       const types = await catalogos.listTypes();
-      res.render('layouts/main', { title: 'Reservaciones', page: '../pages/reservaciones', ...result, types, query, selectedStates: filters.estados, allowedStates });
+      res.render('layouts/main', { title: 'Reservaciones', page: '../pages/reservaciones', pagina: filters.pagina, types, query, selectedStates: filters.estados, allowedStates });
     },
     async newReservation(req, res) {
       res.render('layouts/main', { title: 'Nueva reservación', page: '../pages/nueva-reserva', types: await catalogos.listTypes(), today: dateInputToday() });
     },
     async rooms(req, res) {
-      const [rooms, types] = await Promise.all([catalogos.listRooms(), catalogos.listTypes()]);
-      res.render('layouts/main', { title: 'Habitaciones', page: '../pages/habitaciones', rooms, types });
+      res.render('layouts/main', { title: 'Habitaciones', page: '../pages/habitaciones' });
     },
     async clients(req, res) {
-      const found = req.query.email ? await clientes.findByEmail(req.query.email) : null;
-      res.render('layouts/main', { title: 'Clientes', page: '../pages/clientes', clients: await clientes.list(), query: req.query, found, formatPhone });
+      res.render('layouts/main', { title: 'Clientes', page: '../pages/clientes', query: req.query });
     },
     async payment(req, res) {
       const reservation = await pagos.get(String(req.params.id || ''));

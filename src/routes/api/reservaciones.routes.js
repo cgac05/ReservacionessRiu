@@ -28,10 +28,6 @@ function reservacionesRoutes(services) {
   router.get('/reservaciones/:id/pagos/:pagoId', asyncRoute(pagos.get));
   router.post('/reservaciones/:id/pagos', validateBody(['monto', 'metodo_pago', 'referencia']), asyncRoute(pagos.create));
 
-  // compatibilidad con formularios, se retira en R4
-  router.post('/reservaciones/:id', edit, asyncRoute(controller.update));
-  // compatibilidad con formularios, se retira en R4
-  router.post('/reservaciones/:id/cancelar', validateBody([]), asyncRoute(controller.cancel));
   return router;
 }
 

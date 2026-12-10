@@ -2,17 +2,17 @@ const { sendJson, sendCreated } = require('./common');
 
 function tiposHabitacionController(catalogos) {
   return {
-    /** GET /api/tipos-habitacion, sin cuerpo. 200 con los tipos activos. */
-    async list(req, res) { return sendJson(res, await catalogos.listTypes()); },
+    /** GET /api/tipos-habitacion, sin cuerpo. 200 con los tipos activos. todos=1 incluye inactivos. */
+    async list(req, res) { return sendJson(res, await catalogos.listTypes(req.query.todos === '1')); },
 
     /** GET /api/tipos-habitacion/:id, sin cuerpo. 200 con el tipo o 404. */
     async get(req, res) { return sendJson(res, await catalogos.getType(req.params.id)); },
 
-    /** POST /api/tipos-habitacion, nombre, descripción, capacidad y tarifa. 201 con Location o 302. */
+    /** POST /api/tipos-habitacion, nombre, descripción, capacidad y tarifa. 201 con Location. */
     async create(req, res) {
       const { insertedId } = await catalogos.createType(req.body);
       const type = await catalogos.getType(insertedId);
-      return sendCreated(req, res, type, `/api/tipos-habitacion/${insertedId}`, '/habitaciones');
+      return sendCreated(res, type, `/api/tipos-habitacion/${insertedId}`);
     },
 
     /** PUT /api/tipos-habitacion/:id, datos del tipo y activo opcional. 200, 400 o 404. */
