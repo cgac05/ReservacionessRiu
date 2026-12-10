@@ -1,5 +1,10 @@
 const { AppError } = require('../lib/errors');
 
+/**
+ * Construye un middleware para aceptar un cuerpo de objeto con campos permitidos.
+ * @param {string[]} allowedFields Nombres de los campos aceptados.
+ * @returns {import('express').RequestHandler} Middleware que pasa INVALID_BODY o UNEXPECTED_FIELD a next.
+ */
 function validateBody(allowedFields) {
   const allowed = new Set(allowedFields);
   return (req, res, next) => {

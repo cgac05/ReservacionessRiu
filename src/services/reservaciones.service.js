@@ -18,9 +18,32 @@ function validId(id) {
 }
 
 function roomKeys(reservation) { return reservation.habitaciones.map((room) => room.habitacion_id.toString()); }
+/**
+ * Calcula el total de la estancia a partir de las tarifas guardadas.
+ * @param {Object[]} rooms Habitaciones con precio_noche.
+ * @param {number} nights Número entero de noches.
+ * @returns {bigint} Total en centavos.
+ * @throws {AppError} Si una tarifa tiene un formato monetario inválido.
+ */
 function reservationTotalCents(rooms, nights) { return rooms.reduce((sum, room) => sum + decimalCents(room.precio_noche), 0n) * BigInt(nights); }
 
+/**
+ * Construye las operaciones de estancia, edición, consulta y cancelación.
+ * @param {Object} dependencies Repositorios y reloj de la aplicación.
+ * @param {Object} dependencies.repository Repositorio de reservaciones.
+ * @param {Object} dependencies.clientsRepository Repositorio de clientes.
+ * @param {Object} dependencies.paymentsRepository Repositorio de pagos.
+ * @param {Function} [dependencies.now] Función que devuelve la fecha actual.
+ * @returns {Object} Operaciones asíncronas de reservación.
+ * @throws {AppError} Las operaciones rechazan datos inválidos, recursos ausentes o conflictos de negocio.
+ */
 function createReservacionesService({ repository, clientsRepository, paymentsRepository, now = () => new Date() }) {
+  /**
+   * Comprueba la disponibilidad y guarda la estancia y su abono inicial opcional.
+   * @param {Object} input Huésped, fechas, habitaciones y datos del abono.
+   * @returns {Promise<*>} Reservación creada.
+   * @throws {AppError} Datos inválidos, huésped inexistente o conflicto de disponibilidad.
+   */
   async function create(input) {
     if (!/^[a-f\d]{24}$/i.test(input.cliente_id || '')) throw new AppError('Selecciona un cliente válido', 400, 'INVALID_CLIENT');
     const start = parseUtcDate(input.fecha_entrada, 'fecha de entrada');
@@ -82,6 +105,12 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
     });
   }
 
+  /**
+   * Recupera la reservación para editarla.
+   * @param {string} id Identificador de la reservación.
+   * @returns {Promise<*>} Reservación encontrada.
+   * @throws {AppError} Identificador inválido o reservación inexistente.
+   */
   async function getForEdit(id) {
     validId(id);
     const reservation = await repository.findForEdit(id);
@@ -89,6 +118,12 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
     return reservation;
   }
 
+  /**
+   * Construye el ticket con base, IVA y pagos.
+   * @param {string} id Identificador de la reservación.
+   * @returns {Promise<*>} Reservación y desglose del ticket.
+   * @throws {AppError} Identificador inválido o reservación inexistente.
+   */
   async function getTicket(id) {
     const reservation = await getForEdit(id);
     let baseCents = 0n;
@@ -105,6 +140,13 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
     return { reservation, lines, payments, base: fromCents(baseCents), iva: fromCents(ivaCents), total: fromCents(baseCents + ivaCents) };
   }
 
+  /**
+   * Actualiza fechas y estado conservando las tarifas históricas.
+   * @param {string} id Identificador de la reservación.
+   * @param {Object} input Fechas y estado solicitados.
+   * @returns {Promise<*>} Reservación actualizada.
+   * @throws {AppError} Rango inválido, transición prohibida, conflicto de disponibilidad o cambio concurrente.
+   */
   async function update(id, input) {
     validId(id);
     if (!VALID_STATES.has(input.estado)) throw new AppError('Estado inválido', 400, 'INVALID_STATE');
@@ -148,11 +190,23 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
     });
   }
 
+  /**
+   * Cancela la reservación con las reglas de penalización.
+   * @param {string} id Identificador de la reservación.
+   * @returns {Promise<*>} Reservación cancelada con importes de penalización y reembolso.
+   * @throws {AppError} Reservación inexistente, cerrada o modificada en paralelo.
+   */
   async function cancel(id) {
     const reservation = await getForEdit(id);
     return update(id, { fecha_entrada: reservation.fecha_entrada.toISOString().slice(0, 10), fecha_salida: reservation.fecha_salida.toISOString().slice(0, 10), estado: 'Cancelada' });
   }
 
+  /**
+   * Calcula la penalización actual sin escribir en Atlas.
+   * @param {string} id Identificador de la reservación.
+   * @returns {Promise<*>} Vista previa de penalización y reembolso.
+   * @throws {AppError} Reservación inexistente o cerrada.
+   */
   async function previewCancellation(id) {
     const reservation = await getForEdit(id);
     if (!ACTIVE_STATES.has(reservation.estado)) throw new AppError('La reservación ya terminó o está cancelada', 409, 'RESERVATION_CLOSED');
@@ -163,12 +217,24 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
   return {
     create, getForEdit, getTicket, update, cancel, previewCancellation,
     list: (filters) => repository.list(filters),
+    /**
+     * Consulta la reservación con relaciones pobladas.
+     * @param {string} id Identificador de la reservación.
+     * @returns {Promise<*>} Detalle de la reservación.
+     * @throws {AppError} Identificador inválido o reservación inexistente.
+     */
     async getDetail(id) {
       validId(id);
       const reservation = await repository.findDetail(id);
       if (!reservation) throw new AppError('No se encontró la reservación', 404, 'RESERVATION_NOT_FOUND');
       return reservation;
     },
+    /**
+     * Consulta los datos históricos del cliente en la reservación.
+     * @param {string} id Identificador de la reservación.
+     * @returns {Promise<*>} Copia de los datos del huésped.
+     * @throws {AppError} Identificador inválido o reservación inexistente.
+     */
     async clientFor(id) {
       validId(id);
       const result = await repository.findClientByReservation(id);

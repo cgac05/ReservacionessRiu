@@ -24,18 +24,43 @@ function requiredClient(client) {
   return client;
 }
 
+/**
+ * Construye las operaciones de contacto y consulta de historial.
+ * @param {Object} repository Repositorio de clientes.
+ * @param {Object} reservationsRepository Repositorio del historial de reservaciones.
+ * @returns {Object} Operaciones asíncronas de clientes.
+ * @throws {AppError} Las operaciones rechazan datos inválidos, clientes ausentes o bajas con referencias.
+ */
 function createClientesService(repository, reservationsRepository) {
   async function clientHistory(client) {
     const { count, reservations } = await reservationsRepository.historyByClient(client._id);
     return { client, reservationCount: count, reservations };
   }
   return {
+    /**
+     * Lista contactos con búsqueda y orden opcionales.
+     * @param {Object} [filters] Texto q y orden sort.
+     * @returns {Promise<*>} Lista de contactos.
+     */
     list: (filters) => repository.list(filters),
+    /**
+     * Normaliza y busca un correo.
+     * @param {string} email Correo de búsqueda.
+     * @returns {Promise<*>} Cliente o null.
+     * @throws {AppError} Correo inválido.
+     */
     async findByEmail(email) {
       const normalized = String(email || '').trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalized)) throw new AppError('Correo inválido', 400, 'INVALID_EMAIL');
       return repository.findByEmail(normalized);
     },
+    /**
+     * Busca por teléfono y añade el historial del huésped.
+     * @param {string} phone Teléfono nacional.
+     * @param {string} countryCode Lada internacional.
+     * @returns {Promise<*>} Cliente, total e historial de reservaciones, o null.
+     * @throws {AppError} Teléfono o lada inválidos.
+     */
     async findForReservation(phone, countryCode) {
       const phoneKey = normalizePhone(phone);
       const countryKey = normalizePhone(countryCode);
@@ -43,15 +68,40 @@ function createClientesService(repository, reservationsRepository) {
       const client = await repository.findByPhone(phoneKey, countryKey);
       return client ? clientHistory(client) : null;
     },
+    /**
+     * Devuelve el contacto por identificador.
+     * @param {string} id Identificador del cliente.
+     * @returns {Promise<*>} Contacto encontrado.
+     * @throws {AppError} Cliente inexistente.
+     */
     async getClient(id) {
       return requiredClient(await repository.findById(id));
     },
+    /**
+     * Devuelve el contacto y sus últimas reservaciones.
+     * @param {string} id Identificador del cliente.
+     * @returns {Promise<*>} Contacto, total e historial.
+     * @throws {AppError} Cliente inexistente.
+     */
     async getDetail(id) {
       return clientHistory(requiredClient(await repository.findById(id)));
     },
+    /**
+     * Normaliza y actualiza el contacto.
+     * @param {string} id Identificador del cliente.
+     * @param {Object} input Datos de contacto.
+     * @returns {Promise<*>} Cliente actualizado.
+     * @throws {AppError} Datos inválidos, cliente inexistente o correo duplicado.
+     */
     async updateClient(id, input) {
       return requiredClient(await repository.update(id, clientValues(input)));
     },
+    /**
+     * Borra un cliente sin reservaciones.
+     * @param {string} id Identificador del cliente.
+     * @returns {Promise<*>} Resultado con deletedCount.
+     * @throws {AppError} Cliente inexistente o en uso.
+     */
     async deleteClient(id) {
       return withLocks([`cliente:${String(id).toLowerCase()}`], async () => {
         const result = await repository.delete(id);
@@ -59,6 +109,12 @@ function createClientesService(repository, reservationsRepository) {
         return result;
       });
     },
+    /**
+     * Normaliza y registra un cliente.
+     * @param {Object} input Datos de contacto.
+     * @returns {Promise<*>} Cliente con su identificador.
+     * @throws {AppError} Datos inválidos o correo duplicado.
+     */
     async create(input) {
       const client = clientValues(input);
       const result = await repository.create(client);

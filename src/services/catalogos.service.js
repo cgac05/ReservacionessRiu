@@ -56,19 +56,59 @@ function requiredRoom(room) {
   return room;
 }
 
+/**
+ * Construye las operaciones de catálogo con validación y control de referencias.
+ * @param {Object} repository Repositorio de tipos y habitaciones.
+ * @returns {Object} Operaciones asíncronas de consulta y escritura.
+ * @throws {AppError} Las operaciones rechazan datos inválidos, recursos ausentes o referencias activas.
+ */
 function createCatalogosService(repository) {
   return {
+    /**
+     * Lista los tipos habilitados o el catálogo completo.
+     * @param {boolean} [includeInactive] Incluye los tipos inactivos.
+     * @returns {Promise<*>} Tipos ordenados por nombre.
+     */
     listTypes: (includeInactive) => repository.listTypes(includeInactive),
+    /**
+     * Lista las habitaciones vigentes con el nombre de su tipo.
+     * @returns {Promise<*>} Habitaciones para la vista.
+     */
     listRooms: () => repository.listRooms(),
+    /**
+     * Valida y aplica los filtros de inventario.
+     * @param {Object} query Parámetros tipo, estado y piso.
+     * @returns {Promise<*>} Habitaciones con el tipo poblado.
+     * @throws {AppError} Filtro de habitación inválido.
+     */
     async listApiRooms(query) {
       return repository.listRoomsWithType(roomFilters(query));
     },
+    /**
+     * Valida y registra un tipo activo.
+     * @param {Object} input Nombre, capacidad, tarifa y descripción.
+     * @returns {Promise<*>} Resultado con insertedId.
+     * @throws {AppError} Tipo inválido o nombre duplicado.
+     */
     async createType(input) {
       return repository.createType({ ...typeValues(input), activo: true });
     },
+    /**
+     * Obtiene un tipo por identificador.
+     * @param {string} id Identificador del tipo.
+     * @returns {Promise<*>} Tipo encontrado.
+     * @throws {AppError} Tipo inexistente.
+     */
     async getType(id) {
       return requiredType(await repository.findTypeById(id));
     },
+    /**
+     * Edita el tipo y propaga su nombre al inventario.
+     * @param {string} id Identificador del tipo.
+     * @param {Object} input Datos editables del tipo.
+     * @returns {Promise<*>} Tipo actualizado.
+     * @throws {AppError} Datos inválidos, tipo inexistente o nombre duplicado.
+     */
     async updateType(id, input) {
       const values = typeValues(input);
       if (input.activo !== undefined) {
@@ -77,6 +117,12 @@ function createCatalogosService(repository) {
       }
       return withLocks([`tipo:${String(id).toLowerCase()}`], async () => requiredType(await repository.updateType(id, values)));
     },
+    /**
+     * Elimina un tipo sin habitaciones asociadas.
+     * @param {string} id Identificador del tipo.
+     * @returns {Promise<*>} Resultado con deletedCount.
+     * @throws {AppError} Tipo inexistente o en uso.
+     */
     async deleteType(id) {
       return withLocks([`tipo:${String(id).toLowerCase()}`], async () => {
         const result = await repository.deleteType(id);
@@ -84,6 +130,12 @@ function createCatalogosService(repository) {
         return result;
       });
     },
+    /**
+     * Registra una habitación con un tipo activo.
+     * @param {Object} input Número, piso e identificador de tipo.
+     * @returns {Promise<*>} Resultado con insertedId.
+     * @throws {AppError} Datos inválidos, tipo inactivo o número duplicado.
+     */
     async createRoom(input) {
       const values = roomValues(input);
       return withLocks([`tipo:${values.tipoId.toLowerCase()}`], async () => {
@@ -92,9 +144,22 @@ function createCatalogosService(repository) {
         return result;
       });
     },
+    /**
+     * Obtiene una habitación por identificador.
+     * @param {string} id Identificador de habitación.
+     * @returns {Promise<*>} Habitación encontrada.
+     * @throws {AppError} Habitación inexistente.
+     */
     async getRoom(id) {
       return requiredRoom(await repository.findRoomById(id));
     },
+    /**
+     * Edita la habitación con un tipo activo.
+     * @param {string} id Identificador de habitación.
+     * @param {Object} input Datos editables de la habitación.
+     * @returns {Promise<*>} Habitación actualizada.
+     * @throws {AppError} Datos inválidos, habitación inexistente o número duplicado.
+     */
     async updateRoom(id, input) {
       const values = roomValues(input);
       if (input.estado !== undefined) {
@@ -108,6 +173,12 @@ function createCatalogosService(repository) {
         return requiredRoom(await repository.updateRoom(id, values));
       });
     },
+    /**
+     * Elimina una habitación sin reservaciones activas.
+     * @param {string} id Identificador de habitación.
+     * @returns {Promise<*>} Resultado con deletedCount.
+     * @throws {AppError} Habitación inexistente o en uso.
+     */
     async deleteRoom(id) {
       return withLocks([String(id).toLowerCase()], async () => {
         const result = await repository.deleteRoom(id);
