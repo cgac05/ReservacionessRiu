@@ -8,6 +8,9 @@ function createPagosRepository() {
       return { insertedId: _id };
     }),
     deleteById: (id) => operation('deletePayment', () => Pago.deleteOne({ _id: id })),
+    findByReservationAndId: (reservationId, id) => operation('findReservationPayment', () => Pago.findOne({
+      _id: id, reservacion_id: reservationId
+    }).lean()),
     byReservation: (reservationId) => operation('listReservationPayments', () => Pago.find({ reservacion_id: reservationId }).sort({ fecha_pago: 1 }).lean())
   };
 }

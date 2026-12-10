@@ -11,7 +11,7 @@ const { readEnv } = require('../src/config/env');
 const { createApp } = require('../src/app');
 const { ObjectId, Decimal128 } = require('mongoose').Types;
 const { createReservacionesService } = require('../src/services/reservaciones.service');
-const { apiController } = require('../src/controllers/api.controller');
+const { clientesController } = require('../src/controllers/api/clientes.controller');
 const { splitIncludedTax } = require('../src/lib/impuestos');
 const { createClientesRepository } = require('../src/repositories/clientes.repository');
 const { createPagosService } = require('../src/services/pagos.service');
@@ -170,9 +170,12 @@ test('registra el pago en su colección y actualiza el resumen de la reservació
 });
 
 test('el endpoint de cliente devuelve la ficha JSON para el alta dentro de la reservación', async () => {
-  const controller = apiController({ clientes: { create: async () => ({ _id: new ObjectId('507f1f77bcf86cd799439011'), nombre: 'Ana', apellido: 'Ríos', email: 'ana@example.com', telefono: null }) } });
-  const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } };
-  await controller.createClient({ body: {}, is: (type) => type === 'application/json' }, response);
+  const controller = clientesController({ create: async () => ({ _id: new ObjectId('507f1f77bcf86cd799439011'), nombre: 'Ana', apellido: 'Ríos', email: 'ana@example.com', telefono: null }) });
+  const response = {
+    statusCode: 200, vary() {}, location() { return this; },
+    status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; }
+  };
+  await controller.create({ body: {}, is: (type) => type === 'application/json' }, response);
   assert.equal(response.statusCode, 201);
   assert.equal(response.body.client._id, '507f1f77bcf86cd799439011');
   assert.equal(response.body.client.email, 'ana@example.com');

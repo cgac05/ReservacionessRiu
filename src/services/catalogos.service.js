@@ -2,6 +2,29 @@ const { AppError } = require('../lib/errors');
 const { toCents, fromCents } = require('../lib/dinero');
 const { withLocks } = require('../lib/mutex');
 
+function roomFilters({ tipo, estado, piso }) {
+  const filter = {};
+  if (tipo !== undefined) {
+    if (typeof tipo !== 'string' || !/^[a-f\d]{24}$/i.test(tipo)) {
+      throw new AppError('Tipo de habitación inválido', 400, 'INVALID_ROOM_TYPE');
+    }
+    filter['tipo.tipo_id'] = tipo;
+  }
+  if (estado !== undefined) {
+    if (!['Disponible', 'Mantenimiento', 'Baja'].includes(estado)) {
+      throw new AppError('El estado de la habitación no es válido', 400, 'INVALID_ROOM');
+    }
+    filter.estado = estado;
+  }
+  if (piso !== undefined) {
+    if (typeof piso !== 'string' || !/^\d+$/.test(piso) || !Number.isSafeInteger(Number(piso))) {
+      throw new AppError('El piso debe ser un entero no negativo', 400, 'INVALID_ROOM');
+    }
+    filter.piso = Number(piso);
+  }
+  return filter;
+}
+
 function typeValues(input) {
   const nombre = String(input.nombre || '').trim();
   const descripcion = String(input.descripcion || '').trim();
@@ -37,6 +60,9 @@ function createCatalogosService(repository) {
   return {
     listTypes: () => repository.listTypes(),
     listRooms: () => repository.listRooms(),
+    async listApiRooms(query) {
+      return repository.listRoomsWithType(roomFilters(query));
+    },
     async createType(input) {
       return repository.createType({ ...typeValues(input), activo: true });
     },

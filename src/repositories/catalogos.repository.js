@@ -6,6 +6,11 @@ const { operation } = require('./common');
 
 const updateOptions = { new: true, runValidators: true, context: 'query' };
 
+function roomsWithType(filter) {
+  return Habitacion.find(filter).select('numero piso estado tipo')
+    .populate('tipo.tipo_id', 'nombre precio_por_noche').sort({ numero: 1 }).lean();
+}
+
 function createCatalogosRepository() {
   return {
     listTypes: () => operation('listTypes', () => TipoHabitacion.find({ activo: true })
@@ -15,10 +20,10 @@ function createCatalogosRepository() {
       return { insertedId: _id };
     }),
     listRooms: () => operation('listRooms', async () => {
-      const rooms = await Habitacion.find({ estado: { $ne: 'Baja' } }).select('numero piso estado tipo')
-        .populate('tipo.tipo_id', 'nombre precio_por_noche').sort({ numero: 1 }).lean();
+      const rooms = await roomsWithType({ estado: { $ne: 'Baja' } });
       return rooms.map((room) => ({ ...room, tipo: room.tipo?.tipo_id?.nombre ?? room.tipo?.nombre }));
     }),
+    listRoomsWithType: (filter) => operation('listRoomsWithType', () => roomsWithType(filter)),
     createRoom: ({ numero, piso, tipoId }) => operation('createRoom', async () => {
       const type = await TipoHabitacion.findOne({ _id: tipoId, activo: true }).select('nombre').lean();
       if (!type) return { acknowledged: false };

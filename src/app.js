@@ -15,19 +15,23 @@ const { errorHandler } = require('./middleware/error-handler');
 const { requireAuth } = require('./middleware/require-auth');
 const { authController } = require('./controllers/auth.controller');
 const { validateBody } = require('./middleware/validate');
+const { pageNotFound } = require('./middleware/not-found');
 
-function createApp(config) {
+function createServices() {
   const catalogosRepository = createCatalogosRepository();
   const clientesRepository = createClientesRepository();
   const reservacionesRepository = createReservacionesRepository();
   const pagosRepository = createPagosRepository();
-  const services = {
+  return {
     catalogos: createCatalogosService(catalogosRepository),
     clientes: createClientesService(clientesRepository, reservacionesRepository),
     disponibilidad: createDisponibilidadService(reservacionesRepository),
     reservaciones: createReservacionesService({ repository: reservacionesRepository, clientsRepository: clientesRepository, paymentsRepository: pagosRepository }),
     pagos: createPagosService(reservacionesRepository, pagosRepository)
   };
+}
+
+function createApp(config, services = createServices()) {
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
@@ -47,7 +51,7 @@ function createApp(config) {
   app.post('/auth/login', validateBody(['usuario', 'contrasena']), auth.login);
   app.use(requireAuth);
   app.use(createRoutes(services));
-  app.use((req, res) => res.status(404).render('layouts/main', { title: 'No encontrado', page: '../pages/error', message: 'La página solicitada no existe.' }));
+  app.use(pageNotFound);
   app.use(errorHandler);
   return app;
 }

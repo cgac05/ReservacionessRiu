@@ -25,6 +25,10 @@ function requiredClient(client) {
 }
 
 function createClientesService(repository, reservationsRepository) {
+  async function clientHistory(client) {
+    const { count, reservations } = await reservationsRepository.historyByClient(client._id);
+    return { client, reservationCount: count, reservations };
+  }
   return {
     list: (filters) => repository.list(filters),
     async findByEmail(email) {
@@ -37,12 +41,13 @@ function createClientesService(repository, reservationsRepository) {
       const countryKey = normalizePhone(countryCode);
       if (!isValidPhone(phoneKey) || !isValidCountryCode(countryKey)) throw new AppError('Selecciona un país y escribe un teléfono de 7 a 10 dígitos', 400, 'INVALID_PHONE');
       const client = await repository.findByPhone(phoneKey, countryKey);
-      if (!client) return null;
-      const { count, reservations } = await reservationsRepository.historyByClient(client._id);
-      return { client, reservationCount: count, reservations };
+      return client ? clientHistory(client) : null;
     },
     async getClient(id) {
       return requiredClient(await repository.findById(id));
+    },
+    async getDetail(id) {
+      return clientHistory(requiredClient(await repository.findById(id)));
     },
     async updateClient(id, input) {
       return requiredClient(await repository.update(id, clientValues(input)));

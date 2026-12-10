@@ -6,6 +6,11 @@ const methods = new Set(['Efectivo', 'Tarjeta', 'Transferencia']);
 
 function createPagosService(reservationsRepository, paymentsRepository) {
   return {
+    async getPayment(reservationId, id) {
+      const payment = await paymentsRepository.findByReservationAndId(reservationId, id);
+      if (!payment) throw new AppError('No se encontró el pago', 404, 'PAYMENT_NOT_FOUND');
+      return payment;
+    },
     async get(id) {
       if (!/^[a-f\d]{24}$/i.test(id)) throw new AppError('Identificador de reservación inválido', 400, 'INVALID_ID');
       const reservation = await reservationsRepository.findForPayment(id);

@@ -1,4 +1,5 @@
-const { parseUtcDate, dateInputToday } = require('../lib/fechas');
+const { dateInputToday } = require('../lib/fechas');
+const { allowedStates, reservationFilters } = require('../lib/reservation-filters');
 const { formatPhone } = require('../lib/telefonos');
 
 function pagesController({ catalogos, clientes, reservaciones, pagos }) {
@@ -6,20 +7,10 @@ function pagesController({ catalogos, clientes, reservaciones, pagos }) {
     async home(req, res) { res.redirect('/reservaciones'); },
     async reservations(req, res) {
       const query = req.query;
-      const allowedStates = ['Pendiente', 'Confirmada', 'Cancelada', 'Finalizada'];
-      const states = (Array.isArray(query.estado) ? query.estado : query.estado ? [query.estado] : []).filter((state) => allowedStates.includes(state));
-      const requestedPage = Number(query.pagina);
-      const pagina = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 10000) : 1;
-      const filters = {
-        desde: query.desde ? parseUtcDate(query.desde, 'entrada desde') : null,
-        hasta: query.hasta ? parseUtcDate(query.hasta, 'salida hasta') : null,
-        tipo: typeof query.tipo === 'string' ? query.tipo.slice(0, 50) : '',
-        id: typeof query.id === 'string' && /^[a-f\d]{24}$/i.test(query.id) ? query.id : '',
-        estados: states, conSaldo: query.conSaldo === '1', pagina, porPagina: 100
-      };
+      const filters = reservationFilters(query);
       const result = await reservaciones.list(filters);
       const types = await catalogos.listTypes();
-      res.render('layouts/main', { title: 'Reservaciones', page: '../pages/reservaciones', ...result, types, query, selectedStates: states, allowedStates });
+      res.render('layouts/main', { title: 'Reservaciones', page: '../pages/reservaciones', ...result, types, query, selectedStates: filters.estados, allowedStates });
     },
     async newReservation(req, res) {
       res.render('layouts/main', { title: 'Nueva reservación', page: '../pages/nueva-reserva', types: await catalogos.listTypes(), today: dateInputToday() });

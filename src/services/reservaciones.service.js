@@ -163,6 +163,12 @@ function createReservacionesService({ repository, clientsRepository, paymentsRep
   return {
     create, getForEdit, getTicket, update, cancel, previewCancellation,
     list: (filters) => repository.list(filters),
+    async getDetail(id) {
+      validId(id);
+      const reservation = await repository.findDetail(id);
+      if (!reservation) throw new AppError('No se encontró la reservación', 404, 'RESERVATION_NOT_FOUND');
+      return reservation;
+    },
     async clientFor(id) {
       validId(id);
       const result = await repository.findClientByReservation(id);
