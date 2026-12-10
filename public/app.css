@@ -3,13 +3,22 @@
 .form-inline .form-control { margin-left: 4px; }
 .room-option { display: block; margin: 8px 0; font-weight: normal; }
 .status-message { margin: 12px 0; }
-.status-filters { display: inline-block; margin: 6px 12px; border: 0; }
-.status-filters legend { margin: 0; font-size: 14px; font-weight: 700; }
-.status-filters label { margin: 0 8px 0 0; font-weight: normal; }
+.status-filters legend { margin: 0 0 8px; font-size: 14px; font-weight: 700; border: 0; }
+.status-filters .checkbox-inline { display: block; margin: 0 0 8px; font-weight: normal; }
+.filter-actions { padding-top: 10px; }
 .pagination-controls { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
-.inline-form { display: inline; }
 .guest-header-loyal { background: #111 !important; color: #d4af37 !important; }
 .guest-header-loyal .widget-user-username, .guest-header-loyal .widget-user-desc { color: #d4af37 !important; }
 .phone-country { margin-bottom: 6px; }
-.page-actions { margin-bottom: 15px; }
+.user-panel .info span { font-size: 11px; }
+.user-panel { min-height: 65px; }
+.user-panel > .image > img { width: 45px; height: 45px; object-fit: cover; }
+.modal-body .form-group > label, #pago-form .form-group > label, #editar-reserva-form .form-group > label { display: block; }
+.modal-title.text-warning { color: #8a5200; }
+.table .btn-group { white-space: nowrap; }
+.form-inline .form-group { vertical-align: top; }
+.notificaciones { position: fixed; top: 60px; right: 16px; z-index: 1100; max-width: min(420px, calc(100vw - 32px)); }
+.notificaciones .close { margin-left: 12px; }
+#cancelar-reserva-individual { display: inline-block; }
+[hidden] { display: none !important; }
 @media print { .no-print, .main-header, .main-sidebar, .main-footer, .content-header { display: none !important; } .content-wrapper { margin: 0 !important; min-height: 0 !important; } .content { padding: 0 !important; } }

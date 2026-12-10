@@ -9,12 +9,83 @@ const { authenticate, TEST_USERNAME, TEST_PASSWORD } = require('../src/services/
 const { requireAuth } = require('../src/middleware/require-auth');
 const { readEnv } = require('../src/config/env');
 const { createApp } = require('../src/app');
-const { ObjectId, Decimal128 } = require('mongodb');
+const { ObjectId, Decimal128 } = require('mongoose').Types;
 const { createReservacionesService } = require('../src/services/reservaciones.service');
-const { apiController } = require('../src/controllers/api.controller');
+const { clientesController } = require('../src/controllers/api/clientes.controller');
 const { splitIncludedTax } = require('../src/lib/impuestos');
 const { createClientesRepository } = require('../src/repositories/clientes.repository');
 const { createPagosService } = require('../src/services/pagos.service');
+const { createCatalogosService } = require('../src/services/catalogos.service');
+const { createReservacionesRepository } = require('../src/repositories/reservaciones.repository');
+const { operation } = require('../src/repositories/common');
+const { AppError } = require('../src/lib/errors');
+const { Error: { CastError } } = require('mongoose');
+const Cliente = require('../src/models/cliente.model');
+const TipoHabitacion = require('../src/models/tipo-habitacion.model');
+const Habitacion = require('../src/models/habitacion.model');
+const Reservacion = require('../src/models/reservacion.model');
+const Pago = require('../src/models/pago.model');
+
+const testUri = 'mongodb+srv://u:p@x.mongodb.net';
+
+test('los servicios conservan el 409 cuando hay referencias que bloquean la eliminación', async () => {
+  const blocked = async () => { throw new AppError('Hay referencias', 409, 'IN_USE'); };
+  const catalog = createCatalogosService({ deleteType: blocked, deleteRoom: blocked });
+  const clients = createClientesService({ delete: blocked });
+  await assert.rejects(catalog.deleteType('id'), { status: 409, code: 'IN_USE' });
+  await assert.rejects(catalog.deleteRoom('id'), { status: 409, code: 'IN_USE' });
+  await assert.rejects(clients.deleteClient('id'), { status: 409, code: 'IN_USE' });
+});
+
+test('los servicios devuelven 404 al consultar o eliminar un recurso inexistente', async () => {
+  const absent = async () => null;
+  const deleted = async () => ({ deletedCount: 0 });
+  const catalog = createCatalogosService({ findTypeById: absent, findRoomById: absent, deleteType: deleted, deleteRoom: deleted });
+  const clients = createClientesService({ findById: absent, delete: deleted });
+  await assert.rejects(catalog.getType('id'), { status: 404 });
+  await assert.rejects(catalog.getRoom('id'), { status: 404 });
+  await assert.rejects(clients.getClient('id'), { status: 404 });
+  await assert.rejects(catalog.deleteType('id'), { status: 404 });
+  await assert.rejects(catalog.deleteRoom('id'), { status: 404 });
+  await assert.rejects(clients.deleteClient('id'), { status: 404 });
+});
+
+test('editar un cliente inválido devuelve 400 antes de persistir', async () => {
+  const clients = createClientesService({ update: () => assert.fail('El cliente inválido no debe guardarse') });
+  await assert.rejects(clients.updateClient('id', { nombre: 'Ana', apellido: 'Ríos', email: 'inválido' }), {
+    status: 400, code: 'INVALID_EMAIL'
+  });
+});
+
+test('operation traduce errores de validación, conversión y duplicados', async () => {
+  await assert.rejects(operation('cliente', () => new Cliente({ email: 'inválido' }).validate()), {
+    status: 400, code: 'VALIDATION_ERROR',
+    details: { nombre: 'El nombre es obligatorio', apellido: 'El apellido es obligatorio', email: 'El correo electrónico no es válido' }
+  });
+  await assert.rejects(operation('id', () => { throw new CastError('ObjectId', 'inválido', '_id'); }), {
+    status: 400, code: 'INVALID_ID'
+  });
+  await assert.rejects(operation('duplicado', () => Promise.reject(Object.assign(new Error(), { code: 11000 }))), {
+    status: 409, code: 'DUPLICATE'
+  });
+});
+
+test('la actualización de reservación valida la salida con la entrada nueva o la del filtro', async () => {
+  const repository = createReservacionesRepository();
+  const expected = {
+    estado: 'Pendiente', fecha_entrada: new Date('2026-12-10Z'),
+    fecha_salida: new Date('2026-12-11Z'), pagado: Decimal128.fromString('0.00')
+  };
+  for (const update of [
+    { fecha_salida: new Date('2026-12-09Z') },
+    { fecha_entrada: new Date('2026-12-12Z'), fecha_salida: new Date('2026-12-11Z') }
+  ]) {
+    await assert.rejects(repository.updateReservation(new ObjectId(), expected, update), {
+      status: 400, code: 'VALIDATION_ERROR',
+      details: { fecha_salida: 'La fecha de salida debe ser posterior a la fecha de entrada' }
+    });
+  }
+});
 
 test('clientes normaliza el correo antes de guardar', async () => {
   let saved;
@@ -41,23 +112,30 @@ test('busca clientes por teléfono normalizado y obtiene su historial reciente',
   await assert.rejects(service.findForReservation('123', '52'), { code: 'INVALID_PHONE' });
 });
 
-test('búsqueda encuentra el teléfono plano de un registro legado sin lada guardada', async () => {
+test('búsqueda encuentra el teléfono plano de un registro legado sin lada guardada', async (t) => {
   const queries = [];
-  const clients = { findOne: async (query) => { queries.push(query); return queries.length === 2 ? { _id: new ObjectId(), telefono: '6141234567', codigo_pais: null } : null; } };
-  const repository = createClientesRepository({ collection: () => clients });
+  t.mock.method(Cliente, 'findOne', (query) => ({ lean: async () => {
+    queries.push(query);
+    return queries.length === 2 ? { _id: new ObjectId(), telefono: '6141234567', codigo_pais: null } : null;
+  } }));
+  const repository = createClientesRepository();
   const found = await repository.findByPhone('6141234567', '52');
   assert.equal(found.telefono, '6141234567');
   assert.deepEqual(queries[0], { telefono: '6141234567', codigo_pais: '52' });
   assert.deepEqual(queries[1], { telefono: '6141234567', $or: [{ codigo_pais: null }, { codigo_pais: '' }, { codigo_pais: { $exists: false } }] });
 });
 
-test('búsqueda soporta número legado almacenado como valor numérico', async () => {
+test('búsqueda soporta número legado almacenado como valor numérico', async (t) => {
   const queries = [];
-  const clients = { findOne: async (query) => { queries.push(query); return Number.isInteger(query.telefono) ? { _id: new ObjectId(), telefono: query.telefono } : null; } };
-  const repository = createClientesRepository({ collection: () => clients });
+  t.mock.method(Cliente, 'findOne', (query) => ({ lean: async () => {
+    queries.push(query);
+    const phone = query.$expr?.$eq[1].$literal;
+    return Number.isInteger(phone) ? { _id: new ObjectId(), telefono: phone } : null;
+  } }));
+  const repository = createClientesRepository();
   const found = await repository.findByPhone('6141234567', '52');
   assert.equal(found.telefono, 6141234567);
-  assert.equal(queries[2].telefono, 6141234567);
+  assert.deepEqual(queries[2].$expr, { $eq: ['$telefono', { $literal: 6141234567 }] });
 });
 
 test('guarda teléfono como dígitos planos y conserva la lada por separado', async () => {
@@ -92,9 +170,12 @@ test('registra el pago en su colección y actualiza el resumen de la reservació
 });
 
 test('el endpoint de cliente devuelve la ficha JSON para el alta dentro de la reservación', async () => {
-  const controller = apiController({ clientes: { create: async () => ({ _id: new ObjectId('507f1f77bcf86cd799439011'), nombre: 'Ana', apellido: 'Ríos', email: 'ana@example.com', telefono: null }) } });
-  const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } };
-  await controller.createClient({ body: {}, is: (type) => type === 'application/json' }, response);
+  const controller = clientesController({ create: async () => ({ _id: new ObjectId('507f1f77bcf86cd799439011'), nombre: 'Ana', apellido: 'Ríos', email: 'ana@example.com', telefono: null }) });
+  const response = {
+    statusCode: 200, vary() {}, location() { return this; },
+    status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; }
+  };
+  await controller.create({ body: {}, is: (type) => type === 'application/json' }, response);
   assert.equal(response.statusCode, 201);
   assert.equal(response.body.client._id, '507f1f77bcf86cd799439011');
   assert.equal(response.body.client.email, 'ana@example.com');
@@ -138,22 +219,73 @@ test('login acepta solo las credenciales de demostración', () => {
   assert.equal(authenticate('otro', TEST_PASSWORD), false);
 });
 
-test('configuración local usa MongoDB y base de desarrollo sin requerir .env', () => {
-  const config = readEnv({});
-  assert.equal(config.mongoUri, 'mongodb://127.0.0.1:27017');
+test('la configuración exige la URI de Atlas y conserva la base predeterminada', () => {
+  assert.throws(() => readEnv({}), {
+    message: 'Define MONGODB_URI en .env con la cadena mongodb+srv de Atlas'
+  });
+  const config = readEnv({ MONGODB_URI: testUri });
+  assert.equal(config.mongoUri, testUri);
   assert.equal(config.dbName, 'reservaciones_riu');
   assert.ok(config.sessionSecret.length >= 32);
 });
 
 test('la aplicación ensambla sus repositorios y controladores al arrancar', () => {
-  const app = createApp({ collection: () => ({}) }, readEnv({}));
+  const app = createApp(readEnv({ MONGODB_URI: testUri }));
   assert.equal(typeof app, 'function');
 });
 
 test('configuración de producción exige un secreto de sesión', () => {
-  assert.throws(() => readEnv({ NODE_ENV: 'production' }), /SESSION_SECRET/);
-  const config = readEnv({ NODE_ENV: 'production', SESSION_SECRET: 'a-production-secret-with-at-least-32-bytes' });
+  assert.throws(() => readEnv({ MONGODB_URI: testUri, NODE_ENV: 'production' }), /SESSION_SECRET/);
+  const config = readEnv({ MONGODB_URI: testUri, NODE_ENV: 'production', SESSION_SECRET: 'a-production-secret-with-at-least-32-bytes' });
   assert.equal(config.nodeEnv, 'production');
+});
+
+test('Cliente exige apellido y valida lada, correo y teléfono', () => {
+  const error = new Cliente({ nombre: 'Ana', email: 'inválido', codigo_pais: '999', telefono: '123' }).validateSync();
+  assert.equal(error.name, 'ValidationError');
+  assert.equal(error.errors.apellido.kind, 'required');
+  assert.equal(error.errors.codigo_pais.kind, 'enum');
+  assert.equal(error.errors.email.kind, 'regexp');
+  assert.equal(error.errors.telefono.kind, 'regexp');
+  assert.equal(new Cliente({ nombre: 'Ana', apellido: 'López', email: 'ana@example.com' }).validateSync(), undefined);
+});
+
+test('TipoHabitacion exige nombre y una tarifa positiva', () => {
+  const error = new TipoHabitacion({ capacidad: 2, precio_por_noche: '0.00' }).validateSync();
+  assert.equal(error.errors.nombre.kind, 'required');
+  assert.match(error.errors.precio_por_noche.message, /positivo/);
+});
+
+test('Habitacion exige número y tipo, y valida el estado', () => {
+  const error = new Habitacion({ piso: 1, estado: 'Ocupada' }).validateSync();
+  assert.equal(error.errors.numero.kind, 'required');
+  assert.equal(error.errors['tipo.tipo_id'].kind, 'required');
+  assert.equal(error.errors.estado.kind, 'enum');
+});
+
+test('Reservacion valida referencias, estado, teléfono y fechas', () => {
+  const entrada = new Date('2026-12-10T00:00:00Z');
+  const error = new Reservacion({
+    cliente: { telefono: '123' },
+    fecha_entrada: entrada,
+    fecha_salida: entrada,
+    estado: 'Ocupada',
+    habitaciones: [],
+    cancelacion: { penalizacion_pct: 10 }
+  }).validateSync();
+  assert.equal(error.errors['cliente.cliente_id'].kind, 'required');
+  assert.equal(error.errors['cliente.telefono'].kind, 'regexp');
+  assert.equal(error.errors.estado.kind, 'enum');
+  assert.equal(error.errors['cancelacion.penalizacion_pct'].kind, 'enum');
+  assert.match(error.errors.fecha_salida.message, /posterior/);
+  assert.match(error.errors.habitaciones.message, /entre 1 y 10/);
+});
+
+test('Pago exige reservación y valida el método y el monto', () => {
+  const error = new Pago({ monto: '-1.00', metodo_pago: 'Cheque' }).validateSync();
+  assert.equal(error.errors.reservacion_id.kind, 'required');
+  assert.equal(error.errors.metodo_pago.kind, 'enum');
+  assert.match(error.errors.monto.message, /positivo/);
 });
 
 test('requireAuth protege páginas y endpoints de API', () => {

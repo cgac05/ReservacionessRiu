@@ -34,6 +34,13 @@ test('todas las páginas EJS se renderizan dentro del layout', async () => {
   const rendered = await Promise.all(views.map((locals) => ejs.renderFile(layout, { showNavigation: true, ...locals })));
   assert.equal(rendered.length, 9);
   assert.ok(rendered.every((html) => html.includes('<!doctype html>')));
+  const scripts = [null, 'reservaciones', 'nueva-reserva', 'habitaciones', 'clientes', 'editar-reserva', 'reservaciones', 'pago', null];
+  rendered.forEach((html, index) => {
+    const expected = scripts[index] ? ['api', scripts[index]] : [];
+    const actual = [...html.matchAll(/src="\/public\/js\/([\w-]+)\.js"/g)].map((match) => match[1]);
+    assert.deepEqual(actual, expected, views[index].title);
+  });
+  assert.doesNotMatch(rendered[0], /class="main-sidebar"/);
   const newReservation = rendered[2];
   assert.match(newReservation, /id="reservation-validation-message"[^>]*role="alert"/);
   assert.match(newReservation, /min="2026-11-16"/);

@@ -1,22 +1,16 @@
-require('dotenv').config();
-const { readEnv } = require('../src/config/env');
-const { connectDatabase, closeDatabase } = require('../src/config/db');
+const { Error: { ValidationError } } = require('mongoose');
+const Cliente = require('../src/models/cliente.model');
 
 async function main() {
-  const db = await connectDatabase(readEnv());
+  const cliente = new Cliente({ nombre: 'Prueba', email: 'correo-inválido' });
   try {
-    let rejected = false;
-    try {
-      await db.collection('clientes').insertOne({
-        nombre: 'Prueba', apellido: 'Inválida', email: 'correo-inválido', fecha_registro: new Date()
-      });
-    } catch (error) {
-      if (error.code !== 121) throw error;
-      rejected = true;
-    }
-    if (!rejected) throw new Error('MongoDB aceptó un cliente que incumple el $jsonSchema');
-    process.stdout.write('El validador de clientes rechazó correctamente el documento inválido.\n');
-  } finally { await closeDatabase(); }
+    await cliente.validate();
+  } catch (error) {
+    if (!(error instanceof ValidationError) || !error.errors.apellido || !error.errors.email) throw error;
+    console.log(error.toString());
+    return;
+  }
+  throw new Error('Mongoose aceptó un cliente sin apellido y con correo inválido');
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });

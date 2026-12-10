@@ -5,8 +5,8 @@ const logger = require('./lib/logger');
 
 async function main() {
   const config = readEnv();
-  const db = await connectDatabase(config);
-  const server = createApp(db, config).listen(config.port, () => logger.info({ port: config.port }, 'servidor listo'));
+  await connectDatabase(config);
+  const server = createApp(config).listen(config.port, () => logger.info({ port: config.port }, 'servidor listo'));
   let closing = false;
   const shutdown = async (signal) => {
     if (closing) return;

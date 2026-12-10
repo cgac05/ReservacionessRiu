@@ -9,6 +9,12 @@ function equalSecret(candidate, expected) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+/**
+ * Verifica el usuario y la contraseña de demostración.
+ * @param {string} username Nombre ingresado.
+ * @param {string} password Contraseña ingresada.
+ * @returns {boolean} Indica si ambas credenciales coinciden.
+ */
 function authenticate(username, password) {
   const validUser = equalSecret(username, TEST_USERNAME);
   const validPassword = equalSecret(password, TEST_PASSWORD);

@@ -9,7 +9,10 @@ async function withLocks(keys, work) {
     const tail = previous.then(() => gate);
     queues.set(key, tail);
     await previous;
-    acquired.push(unlock);
+    acquired.push(() => {
+      unlock();
+      if (queues.get(key) === tail) queues.delete(key);
+    });
   }
   try {
     return await work();

@@ -1,4 +1,4 @@
-const { Decimal128 } = require('mongodb');
+const { Decimal128 } = require('mongoose').Types;
 const { AppError } = require('./errors');
 
 function toCents(value, field = 'importe') {

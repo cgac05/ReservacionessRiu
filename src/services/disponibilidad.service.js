@@ -1,6 +1,12 @@
 const { AppError } = require('../lib/errors');
 const { parseUtcDate } = require('../lib/fechas');
 
+/**
+ * Construye la consulta de disponibilidad por rango y tipo.
+ * @param {Object} reservationsRepository Repositorio que consulta habitaciones libres.
+ * @returns {Function} Función asíncrona que acepta desde, hasta y tipo_id opcional.
+ * @throws {AppError} La consulta rechaza fechas, rangos o tipos inválidos.
+ */
 function createDisponibilidadService(reservationsRepository) {
   return async function available({ desde, hasta, tipo_id }) {
     const start = parseUtcDate(desde, 'fecha de entrada');

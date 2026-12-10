@@ -1,18 +1,24 @@
-<% if (query.creado) { %><div class="alert alert-success">Cliente registrado: <strong><%= query.creado %></strong></div><% } %>
-<div class="panel panel-default"><div class="panel-heading">Registrar cliente</div><div class="panel-body">
-  <form method="post" action="/api/clientes" class="form-inline">
-    <label>Nombre <input required maxlength="100" class="form-control" name="nombre"></label>
-    <label>Apellido <input required maxlength="100" class="form-control" name="apellido"></label>
-  <label>Correo <input required type="email" maxlength="150" class="form-control" name="email"></label>
-  <label>País <select class="form-control" name="codigo_pais"><option value="52" selected>🇲🇽 México (+52)</option><option value="1">🇺🇸 Estados Unidos / 🇨🇦 Canadá (+1)</option><option value="502">🇬🇹 Guatemala (+502)</option><option value="501">🇧🇿 Belice (+501)</option><option value="504">🇭🇳 Honduras (+504)</option><option value="503">🇸🇻 El Salvador (+503)</option><option value="505">🇳🇮 Nicaragua (+505)</option><option value="506">🇨🇷 Costa Rica (+506)</option><option value="507">🇵🇦 Panamá (+507)</option><option value="57">🇨🇴 Colombia (+57)</option><option value="58">🇻🇪 Venezuela (+58)</option><option value="593">🇪🇨 Ecuador (+593)</option><option value="51">🇵🇪 Perú (+51)</option><option value="56">🇨🇱 Chile (+56)</option><option value="54">🇦🇷 Argentina (+54)</option><option value="55">🇧🇷 Brasil (+55)</option><option value="34">🇪🇸 España (+34)</option></select></label>
-  <label>Teléfono <input maxlength="12" type="tel" inputmode="numeric" class="form-control phone-input" name="telefono" placeholder="614 123 4567"></label>
-    <button class="btn btn-primary">Agregar cliente</button>
-  </form>
-</div></div>
-<div class="panel panel-default"><div class="panel-heading">Buscar por correo</div><div class="panel-body">
-  <form method="get" action="/clientes" class="form-inline"><label>Correo <input required type="email" class="form-control" name="email" value="<%= query.email || '' %>"></label><button class="btn btn-default">Buscar</button><a class="btn btn-link" href="/clientes">Limpiar</a></form>
-  <% if (query.email) { %><p><%= found ? `${found.nombre} ${found.apellido} · ${found.email}` : 'No se encontró un cliente con ese correo.' %></p><% } %>
-</div></div>
-<div class="panel panel-default"><div class="panel-heading">Clientes</div><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th></tr></thead><tbody>
-<% if (!clients.length) { %><tr><td colspan="3">No hay clientes.</td></tr><% } %><% clients.forEach((client) => { %><tr><td><%= client.nombre %> <%= client.apellido %></td><td><%= client.email %></td><td><%= client.telefono ? `+${client.codigo_pais || '52'} ${formatPhone(client.telefono)}` : '' %></td></tr><% }) %>
-</tbody></table></div></div>
+<div class="box box-info">
+  <div class="box-header with-border"><h2 class="box-title">Registrar cliente</h2></div>
+  <div class="box-body">
+    <form id="cliente-form" method="post" class="form-inline">
+      <%- include('../partials/client-fields') %>
+      <button class="btn btn-primary" type="submit">Agregar cliente</button>
+    </form>
+  </div>
+</div>
+<div class="box box-info">
+  <div class="box-header with-border"><h2 class="box-title">Clientes</h2></div>
+  <div class="box-body">
+    <form id="buscar-clientes" class="form-inline">
+      <label>Buscar por nombre, apellido o correo <input type="search" class="form-control" name="q" maxlength="150" value="<%= query.q || query.email || '' %>"></label>
+      <button class="btn btn-default" type="submit">Buscar</button>
+      <button class="btn btn-link" type="reset">Limpiar</button>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-bordered table-striped">
+    <thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Acciones</th></tr></thead>
+    <tbody id="clientes-lista"><tr><td colspan="4">Cargando clientes…</td></tr></tbody>
+  </table></div>
+</div>
+<%- include('../partials/edit-modal', { id: 'editar-cliente', title: 'Editar cliente', fields: include('../partials/client-fields') }) %>

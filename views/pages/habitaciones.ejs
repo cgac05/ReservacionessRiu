@@ -1,21 +1,28 @@
-<div class="panel panel-default"><div class="panel-heading">Tipos de habitación</div><div class="panel-body">
-  <form method="post" action="/api/tipos-habitacion" class="form-inline">
-    <label>Nombre <input required maxlength="50" class="form-control" name="nombre"></label>
-    <label>Capacidad <input required min="1" max="20" type="number" class="form-control" name="capacidad"></label>
-    <label>Precio por noche <input required min="0.01" step="0.01" type="number" class="form-control" name="precio_por_noche"></label>
-    <label>Descripción <input maxlength="200" class="form-control" name="descripcion"></label>
-    <button class="btn btn-primary">Agregar tipo</button>
-  </form>
-  <ul><% types.forEach((type) => { %><li><%= type.nombre %> · capacidad <%= type.capacidad %> · $<%= type.precio_por_noche.toString() %></li><% }) %></ul>
-</div></div>
-<div class="panel panel-default"><div class="panel-heading">Habitaciones</div><div class="panel-body">
-  <form method="post" action="/api/habitaciones" class="form-inline">
-    <label>Número <input required maxlength="10" class="form-control" name="numero"></label>
-    <label>Piso <input required min="0" type="number" class="form-control" name="piso"></label>
-    <label>Tipo <select required class="form-control" name="tipo_id"><option value="">Selecciona</option><% types.forEach((type) => { %><option value="<%= type._id %>"><%= type.nombre %></option><% }) %></select></label>
-    <button class="btn btn-primary" <%= types.length ? '' : 'disabled' %>>Agregar habitación</button>
-  </form>
-  <table class="table table-striped"><thead><tr><th>Número</th><th>Piso</th><th>Tipo</th><th>Estado físico</th></tr></thead><tbody>
-  <% if (!rooms.length) { %><tr><td colspan="4">No hay habitaciones.</td></tr><% } %><% rooms.forEach((room) => { %><tr><td><%= room.numero %></td><td><%= room.piso %></td><td><%= room.tipo %></td><td><%= room.estado %></td></tr><% }) %>
-  </tbody></table>
-</div></div>
+<div class="box box-info">
+  <div class="box-header with-border"><h2 class="box-title">Tipos de habitación</h2></div>
+  <div class="box-body">
+    <form id="tipo-form" method="post" class="form-inline">
+      <%- include('../partials/type-fields', { edit: false }) %>
+      <button class="btn btn-primary" type="submit">Agregar tipo</button>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-bordered table-striped">
+    <thead><tr><th>Nombre</th><th>Capacidad</th><th>Tarifa</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody id="tipos-lista"><tr><td colspan="5">Cargando tipos…</td></tr></tbody>
+  </table></div>
+</div>
+<div class="box box-info">
+  <div class="box-header with-border"><h2 class="box-title">Habitaciones</h2></div>
+  <div class="box-body">
+    <form id="habitacion-form" method="post" class="form-inline">
+      <%- include('../partials/room-fields', { edit: false }) %>
+      <button class="btn btn-primary" type="submit">Agregar habitación</button>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-bordered table-striped">
+    <thead><tr><th>Número</th><th>Piso</th><th>Tipo</th><th>Estado físico</th><th>Acciones</th></tr></thead>
+    <tbody id="habitaciones-lista"><tr><td colspan="5">Cargando habitaciones…</td></tr></tbody>
+  </table></div>
+</div>
+<%- include('../partials/edit-modal', { id: 'editar-tipo', title: 'Editar tipo de habitación', fields: include('../partials/type-fields', { edit: true }) }) %>
+<%- include('../partials/edit-modal', { id: 'editar-habitacion', title: 'Editar habitación', fields: include('../partials/room-fields', { edit: true }) }) %>

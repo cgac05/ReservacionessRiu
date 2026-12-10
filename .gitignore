@@ -3,3 +3,8 @@ vistas/recursos/
 .env
 npm-debug.log*
 *.log
+/public/assets/
+/public/public/
+/public/recursos/
+/public/imagenes/
+specs/

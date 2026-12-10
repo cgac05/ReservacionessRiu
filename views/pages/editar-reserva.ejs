@@ -1,15 +1,19 @@
-<div class="panel panel-default"><div class="panel-heading">Reservación <%= reservation._id %></div><div class="panel-body">
-  <p>Cliente: <%= reservation.cliente.nombre %> <%= reservation.cliente.apellido %></p>
-  <p>Total: $<%= reservation.total.toString() %> · Pagado: $<%= reservation.pagado.toString() %> · Saldo: $<%= reservation.saldo.toString() %></p>
-  <form method="post" action="/api/reservaciones/<%= reservation._id %>" class="form">
-    <div class="form-group"><label>Fecha de entrada</label><input required type="date" class="form-control" name="fecha_entrada" value="<%= reservation.fecha_entrada.toISOString().slice(0, 10) %>"></div>
-    <div class="form-group"><label>Fecha de salida</label><input required type="date" class="form-control" name="fecha_salida" value="<%= reservation.fecha_salida.toISOString().slice(0, 10) %>"></div>
-    <div class="form-group"><label>Estado</label><select class="form-control" name="estado">
-      <option value="<%= reservation.estado %>" selected><%= reservation.estado %></option>
-      <% if (reservation.estado === 'Pendiente' && reservation.pagado.toString() !== '0.00') { %><option value="Confirmada">Confirmada</option><% } %>
-      <% if (reservation.estado === 'Confirmada') { %><option value="Finalizada">Finalizada</option><% } %>
-    </select></div>
-    <p>La tarifa por noche se conserva como snapshot. El total se recalcula con las fechas; no puede quedar por debajo de lo ya pagado.</p>
-    <button class="btn btn-primary">Guardar cambios</button> <a class="btn btn-default" href="/reservaciones">Volver</a>
-  </form>
-</div></div>
+<div class="box box-warning">
+  <div class="box-header with-border"><h2 class="box-title">Reservación <%= reservation._id %></h2></div>
+  <div class="box-body">
+    <p>Cliente: <%= reservation.cliente.nombre %> <%= reservation.cliente.apellido %></p>
+    <p id="edicion-resumen" aria-live="polite">Total: $<%= reservation.total.toString() %> · Pagado: $<%= reservation.pagado.toString() %> · Saldo: $<%= reservation.saldo.toString() %></p>
+    <form method="post" id="editar-reserva-form" data-id="<%= reservation._id %>">
+      <div class="form-group"><label>Fecha de entrada <input required type="date" class="form-control" name="fecha_entrada" value="<%= reservation.fecha_entrada.toISOString().slice(0, 10) %>"></label></div>
+      <div class="form-group"><label>Fecha de salida <input required type="date" class="form-control" name="fecha_salida" value="<%= reservation.fecha_salida.toISOString().slice(0, 10) %>"></label></div>
+      <div class="form-group"><label>Estado <select required class="form-control" name="estado">
+        <option value="<%= reservation.estado %>" selected><%= reservation.estado %></option>
+        <% if (reservation.estado === 'Pendiente' && Number(reservation.pagado.toString()) > 0) { %><option>Confirmada</option><% } %>
+        <% if (reservation.estado === 'Confirmada') { %><option>Finalizada</option><% } %>
+      </select></label></div>
+      <p>La tarifa por noche se conserva. El total se recalcula con las fechas y debe cubrir lo pagado.</p>
+      <% if (['Pendiente', 'Confirmada'].includes(reservation.estado)) { %><button class="btn btn-primary" type="submit">Guardar cambios</button><% } %>
+      <a class="btn btn-default" href="/reservaciones">Volver</a>
+    </form>
+  </div>
+</div>

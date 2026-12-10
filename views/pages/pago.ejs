@@ -1,13 +1,26 @@
-<div class="panel panel-default"><div class="panel-heading">Reservación <%= reservation._id %></div><div class="panel-body">
-  <p>Cliente: <%= reservation.cliente ? `${reservation.cliente.nombre} ${reservation.cliente.apellido}` : '' %></p>
-  <p>Total: $<%= reservation.total.toString() %> · Pagado: $<%= reservation.pagado.toString() %> · Saldo: $<%= reservation.saldo.toString() %></p>
-  <% if (!['Pendiente', 'Confirmada'].includes(reservation.estado)) { %><div class="alert alert-warning">Esta reservación no acepta pagos en su estado actual.</div>
-  <% } else { %><form method="post" action="/api/reservaciones/<%= reservation._id %>/pagos" class="form">
-    <div class="form-group"><label>Monto</label><input required min="0.01" max="<%= reservation.saldo.toString() %>" step="0.01" type="number" class="form-control" name="monto"></div>
-    <div class="form-group"><label>Método</label><select required class="form-control" name="metodo_pago"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div>
-    <div class="form-group"><label>Referencia (opcional)</label><input maxlength="50" class="form-control" name="referencia"></div>
-    <button class="btn btn-primary">Registrar abono</button>
-  </form><% } %>
-  <h4>Historial de pagos</h4>
-  <% if (!reservation.pagos.length) { %><p>No hay pagos registrados.</p><% } else { %><table class="table table-striped"><thead><tr><th>Fecha</th><th>Método</th><th>Referencia</th><th>Monto</th></tr></thead><tbody><% reservation.pagos.forEach((payment) => { %><tr><td><%= payment.fecha_pago.toISOString().slice(0, 10) %></td><td><%= payment.metodo_pago %></td><td><%= payment.referencia || '—' %></td><td>$<%= payment.monto.toString() %></td></tr><% }) %></tbody></table><% } %>
-</div></div>
+<div class="box box-info" id="pago-reserva" data-id="<%= reservation._id %>">
+  <div class="box-header with-border"><h2 class="box-title">Reservación <%= reservation._id %></h2></div>
+  <div class="box-body">
+    <p>Cliente: <%= reservation.cliente ? `${reservation.cliente.nombre} ${reservation.cliente.apellido}` : '' %></p>
+    <p id="pago-resumen" aria-live="polite">Total: $<%= reservation.total.toString() %> · Pagado: $<%= reservation.pagado.toString() %> · Saldo: $<%= reservation.saldo.toString() %></p>
+    <% if (!['Pendiente', 'Confirmada'].includes(reservation.estado)) { %>
+      <div class="alert alert-warning">Esta reservación no acepta pagos en su estado actual.</div>
+    <% } else { %>
+    <form method="post" id="pago-form" <%= Number(reservation.saldo.toString()) <= 0 ? 'hidden' : '' %>>
+      <div class="form-group"><label>Monto <input required min="0.01" max="<%= reservation.saldo.toString() %>" step="0.01" type="number" class="form-control" name="monto"></label></div>
+      <div class="form-group"><label>Método <select required class="form-control" name="metodo_pago"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></label></div>
+      <div class="form-group"><label>Referencia (opcional) <input maxlength="50" class="form-control" name="referencia"></label></div>
+      <button class="btn btn-primary" type="submit">Registrar abono</button>
+    </form>
+    <p id="pago-sin-saldo" <%= Number(reservation.saldo.toString()) > 0 ? 'hidden' : '' %>>No hay saldo pendiente.</p>
+    <% } %>
+    <h3 class="h4">Historial de pagos</h3>
+    <div class="table-responsive"><table class="table table-bordered table-striped">
+      <thead><tr><th>Fecha</th><th>Método</th><th>Referencia</th><th>Monto</th></tr></thead>
+      <tbody id="pago-lista">
+        <% if (!reservation.pagos.length) { %><tr><td colspan="4">No hay pagos registrados.</td></tr><% } %>
+        <% reservation.pagos.forEach((payment) => { %><tr><td><%= payment.fecha_pago.toISOString().slice(0, 10) %></td><td><%= payment.metodo_pago %></td><td><%= payment.referencia || '—' %></td><td>$<%= payment.monto.toString() %></td></tr><% }) %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
