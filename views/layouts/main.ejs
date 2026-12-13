@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/recursos/dist/css/skins/_all-skins.min.css">
   <link rel="stylesheet" href="/public/app.css">
 </head>
-<body class="hold-transition skin-blue sidebar-mini">
+<body class="hold-transition <%= showNavigation === false ? 'riu-login-body' : 'skin-blue sidebar-mini' %>">
 <%
 const screens = {
   '../pages/reservaciones': 'reservaciones',
@@ -81,6 +81,7 @@ const screen = screens[page];
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.0/sweetalert.min.js"></script>
 <script defer src="/public/js/api.js"></script>
 <script defer src="/public/js/<%= screen %>.js"></script>
-<% } %>
+<% } %><% if (page === '../pages/login') { %>
+<script defer src="/public/js/login.js"></script><% } %>
 </body>
 </html>

@@ -1,10 +1,52 @@
-<div class="login-box"><div class="login-logo"><b>Reservaciones</b> Riu</div>
-  <div class="login-box-body"><p class="login-box-msg">Inicia sesión para comenzar</p>
-    <% if (error) { %><div class="alert alert-danger">Usuario o contraseña incorrectos.</div><% } %>
-    <form method="post" action="/auth/login">
-      <div class="form-group"><label for="usuario">Usuario</label><input id="usuario" class="form-control" name="usuario" autocomplete="username" required></div>
-      <div class="form-group"><label for="contrasena">Contraseña</label><input id="contrasena" class="form-control" type="password" name="contrasena" autocomplete="current-password" required></div>
-      <button class="btn btn-primary btn-block">Iniciar sesión</button>
-    </form>
+<div class="riu-login">
+  <aside class="riu-login__panel">
+    <div class="riu-login__marca"><i class="fa fa-building-o" aria-hidden="true"></i> <b>Reservaciones</b> Riu</div>
+    <p class="riu-login__lema">Sistema administrativo de reservaciones hoteleras</p>
+    <ul class="riu-login__puntos">
+      <li><i class="fa fa-calendar-check-o fa-fw" aria-hidden="true"></i> Registra y da seguimiento a reservaciones</li>
+      <li><i class="fa fa-bed fa-fw" aria-hidden="true"></i> Consulta la disponibilidad de habitaciones</li>
+      <li><i class="fa fa-address-book fa-fw" aria-hidden="true"></i> Administra la información de clientes</li>
+    </ul>
+  </aside>
+
+  <div class="riu-login__principal">
+    <div class="riu-login__tarjeta">
+      <h1 class="riu-login__titulo">Iniciar sesión</h1>
+      <p class="riu-login__subtitulo">Ingresa tus credenciales para continuar.</p>
+
+      <% if (error) { %>
+      <div class="alert alert-danger riu-login__error" role="alert" tabindex="-1" id="login-error">
+        <i class="fa fa-exclamation-circle" aria-hidden="true"></i> Usuario o contraseña incorrectos.
+      </div>
+      <% } %>
+
+      <form method="post" action="/auth/login" id="login-form" class="riu-login__form">
+        <div class="form-group">
+          <label for="usuario">Usuario</label>
+          <div class="input-group">
+            <span class="input-group-addon" aria-hidden="true"><i class="fa fa-user fa-fw"></i></span>
+            <input id="usuario" class="form-control" name="usuario" autocomplete="username" required<%= error ? '' : ' autofocus' %>>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="contrasena">Contraseña</label>
+          <div class="input-group">
+            <span class="input-group-addon" aria-hidden="true"><i class="fa fa-lock fa-fw"></i></span>
+            <input id="contrasena" class="form-control" type="password" name="contrasena" autocomplete="current-password" required aria-describedby="caps-aviso">
+            <span class="input-group-btn">
+              <button type="button" class="btn btn-default riu-login__ver" id="ver-contrasena" aria-controls="contrasena" aria-pressed="false" aria-label="Mostrar contraseña" hidden>
+                <i class="fa fa-eye fa-fw" aria-hidden="true"></i>
+              </button>
+            </span>
+          </div>
+          <p class="riu-login__aviso" id="caps-aviso" aria-live="polite"></p>
+        </div>
+
+        <button type="submit" class="btn btn-block riu-login__enviar" id="login-enviar">
+          <i class="fa fa-sign-in" aria-hidden="true"></i> <span>Iniciar sesión</span>
+        </button>
+      </form>
+    </div>
   </div>
 </div>

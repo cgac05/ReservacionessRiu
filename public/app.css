@@ -22,3 +22,37 @@
 #cancelar-reserva-individual { display: inline-block; }
 [hidden] { display: none !important; }
 @media print { .no-print, .main-header, .main-sidebar, .main-footer, .content-header { display: none !important; } .content-wrapper { margin: 0 !important; min-height: 0 !important; } .content { padding: 0 !important; } }
+
+/* ===== Login (solo se aplica con body.riu-login-body) ===== */
+.riu-login-body { background: #ecf0f5; }
+.riu-login-body .wrapper, .riu-login-body .login-page, .riu-login-body .content { background: transparent; min-height: 0; margin: 0; padding: 0; }
+.riu-login { display: flex; min-height: 100vh; min-height: 100dvh; }
+.riu-login__panel { flex: 0 0 42%; display: flex; flex-direction: column; justify-content: center; padding: 48px 56px; color: #fff; background: linear-gradient(160deg, #1f5f8b 0%, #2c4e6b 100%); border-right: 4px solid #3c8dbc; }
+.riu-login__marca { font-size: 34px; font-weight: 300; line-height: 1.2; }
+.riu-login__marca b { font-weight: 700; }
+.riu-login__marca .fa { margin-right: 6px; }
+.riu-login__lema { margin: 12px 0 32px; font-size: 16px; color: #fff; opacity: .92; }
+.riu-login__puntos { list-style: none; margin: 0; padding: 0; }
+.riu-login__puntos li { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 15px; }
+.riu-login__puntos .fa { flex: none; width: 36px; height: 36px; line-height: 36px; text-align: center; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.riu-login__principal { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+.riu-login__tarjeta { width: 100%; max-width: 400px; padding: 32px 28px; background: #fff; border-top: 3px solid #3c8dbc; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .06); }
+.riu-login__titulo { margin: 0 0 4px; font-size: 24px; color: #333; }
+.riu-login__subtitulo { margin: 0 0 20px; color: #555; }
+.riu-login__error:focus { outline: 2px solid #a94442; outline-offset: 2px; }
+.riu-login-body .alert-danger.riu-login__error { background-color: #b13b2c !important; border-color: #9a3226; }
+.riu-login__form .form-control:focus { border-color: #2a6a94; box-shadow: 0 0 0 2px rgba(42, 106, 148, .25); }
+.riu-login__ver:focus, .riu-login__enviar:focus { outline: 2px solid #1f5f8b; outline-offset: 2px; }
+.riu-login__aviso { min-height: 20px; margin: 6px 0 0; font-size: 13px; color: #8a6d3b; }
+.riu-login__enviar { margin-top: 8px; padding: 10px 12px; font-size: 15px; font-weight: 600; color: #fff; background: #2a6a94; border-color: #22587b; }
+.riu-login__enviar:hover, .riu-login__enviar:focus, .riu-login__enviar:active { color: #fff; background: #22587b; border-color: #1b4763; }
+.riu-login__enviar[disabled] { opacity: .85; cursor: progress; }
+@media (max-width: 767px) {
+  .riu-login { flex-direction: column; }
+  .riu-login__panel { flex: none; padding: 20px 16px; border-right: 0; border-bottom: 4px solid #3c8dbc; text-align: center; }
+  .riu-login__marca { font-size: 24px; }
+  .riu-login__lema { margin: 6px 0 0; font-size: 14px; }
+  .riu-login__puntos { display: none; }
+  .riu-login__principal { align-items: flex-start; padding: 24px 12px; }
+  .riu-login__tarjeta { padding: 24px 18px; }
+}
