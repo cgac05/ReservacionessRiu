@@ -1,24 +1,23 @@
-<div class="box box-info">
-  <div class="box-header with-border"><h2 class="box-title">Registrar cliente</h2></div>
-  <div class="box-body">
-    <form id="cliente-form" method="post" class="form-inline">
-      <%- include('../partials/client-fields') %>
-      <button class="btn btn-primary" type="submit">Agregar cliente</button>
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Registrar cliente</h2></div>
+  <div class="card-body">
+    <form id="cliente-form" method="post" class="row g-3 align-items-end">
+      <%- include('../partials/client-fields', { edit: false, idp: 'client-new' }) %>
+      <div class="col-auto"><button class="btn btn-primary" type="submit">Agregar cliente</button></div>
     </form>
   </div>
 </div>
-<div class="box box-info">
-  <div class="box-header with-border"><h2 class="box-title">Clientes</h2></div>
-  <div class="box-body">
-    <form id="buscar-clientes" class="form-inline">
-      <label>Buscar por nombre, apellido o correo <input type="search" class="form-control" name="q" maxlength="150" value="<%= query.q || query.email || '' %>"></label>
-      <button class="btn btn-default" type="submit">Buscar</button>
+<div class="card mb-4">
+  <div class="card-header flex-wrap gap-3"><h2 class="card-title me-auto">Clientes</h2>
+    <form id="buscar-clientes" class="d-flex align-items-end flex-wrap gap-2">
+      <label class="form-label mb-0">Buscar por nombre, apellido o correo <input type="search" class="form-control" name="q" maxlength="150" value="<%= query.q || query.email || '' %>"></label>
+      <button class="btn btn-outline-secondary" type="submit">Buscar</button>
       <button class="btn btn-link" type="reset">Limpiar</button>
     </form>
   </div>
-  <div class="table-responsive"><table class="table table-bordered table-striped">
+  <div class="table-responsive"><table class="table table-vcenter card-table">
     <thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Acciones</th></tr></thead>
     <tbody id="clientes-lista"><tr><td colspan="4">Cargando clientes…</td></tr></tbody>
   </table></div>
 </div>
-<%- include('../partials/edit-modal', { id: 'editar-cliente', title: 'Editar cliente', fields: include('../partials/client-fields') }) %>
+<%- include('../partials/edit-modal', { id: 'editar-cliente', title: 'Editar cliente', fields: include('../partials/client-fields', { edit: true, idp: 'client-edit' }) }) %>

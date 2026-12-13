@@ -8,3 +8,4 @@ npm-debug.log*
 /public/recursos/
 /public/imagenes/
 specs/
+/public/vendor/

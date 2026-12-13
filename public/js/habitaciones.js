@@ -14,13 +14,31 @@
   }
 
   async function reload() {
-    const [types, rooms] = await Promise.all([api('GET', typesPath + '?todos=1'), api('GET', roomsPath)]);
+    pintarCargando(typesBody, 5);
+    pintarCargando(roomsBody, 5);
+    const results = await Promise.allSettled([loadTypes(), loadRooms()]);
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
+  }
+
+  async function loadTypes() {
+    const types = await api('GET', typesPath + '?todos=1').catch(error => {
+      pintarError(typesBody, 5, reload);
+      throw error;
+    });
     fillTypes(roomForm.elements.tipo_id, types);
     fillTypes(roomModal.querySelector('select[name=tipo_id]'), types);
     pintarTabla(typesBody, types.map((type) => [
       type.nombre, type.capacidad, '$' + type.precio_por_noche,
       type.activo ? 'Activo' : 'Inactivo', accionesCrud(type._id)
     ]), 5, 'No hay tipos de habitación.');
+  }
+
+  async function loadRooms() {
+    const rooms = await api('GET', roomsPath).catch(error => {
+      pintarError(roomsBody, 5, reload);
+      throw error;
+    });
     pintarTabla(roomsBody, rooms.map((room) => [
       room.numero, room.piso, room.tipo?.tipo_id?.nombre || room.tipo?.nombre,
       room.estado, accionesCrud(room._id)

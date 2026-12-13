@@ -1,3 +1,5 @@
+const bs = window.tabler;
+
 async function api(method, url, body) {
   const headers = { Accept: 'application/json' };
   const options = { method, headers, credentials: 'same-origin' };
@@ -17,46 +19,78 @@ async function api(method, url, body) {
   return data;
 }
 
-function notificar(msg, icon) {
-  if (typeof window.swal === 'function') return window.swal({ text: msg, icon });
-  const container = document.getElementById('notificaciones');
-  return new Promise((resolve) => {
-    const alert = document.createElement('div');
-    alert.className = 'alert alert-' + (icon === 'error' ? 'danger' : 'success');
-    alert.setAttribute('role', 'alert');
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'close';
-    close.setAttribute('aria-label', 'Cerrar aviso');
-    close.textContent = '×';
-    close.addEventListener('click', () => { alert.remove(); resolve(); });
-    alert.append(close, document.createTextNode(msg));
-    container.append(alert);
-    if (icon === 'success') setTimeout(() => { alert.remove(); resolve(); }, 2500);
+function icono(name) {
+  const icon = document.createElement('i');
+  icon.className = 'ti ti-' + name;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
+async function notificar(msg, icon) {
+  const error = icon === 'error';
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + (error ? 'aviso-error' : 'aviso-exito');
+  toast.setAttribute('role', error ? 'alert' : 'status');
+  const body = document.createElement('div');
+  body.className = 'toast-body d-flex gap-2 align-items-center';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn-close ms-auto';
+  close.setAttribute('aria-label', 'Cerrar aviso');
+  close.dataset.bsDismiss = 'toast';
+  body.append(icono(error ? 'alert-circle' : 'check'), document.createTextNode(msg), close);
+  toast.append(body);
+  document.getElementById('notificaciones').append(toast);
+  const instance = new bs.Toast(toast, { animation: false, autohide: !error, delay: 4000 });
+  toast.addEventListener('hidden.bs.toast', () => {
+    instance.dispose();
+    toast.remove();
+  }, { once: true });
+  return new Promise(resolve => {
+    toast.addEventListener('shown.bs.toast', () => resolve(), { once: true });
+    instance.show();
   });
 }
 
 function notificarExito(msg) { return notificar(msg, 'success'); }
 function notificarError(err) { return notificar(err.message || String(err), 'error'); }
 
+let confirmDialog;
 async function confirmarEliminacion() {
   const text = '¿Confirmas que quieres eliminar este registro?';
-  if (typeof window.swal !== 'function') return window.confirm(text);
-  return Boolean(await window.swal({
-    text, icon: 'warning', dangerMode: true,
-    buttons: { cancel: 'Volver', confirm: 'Eliminar' }
-  }));
+  if (!bs?.Modal) return window.confirm(text);
+  if (!confirmDialog) {
+    confirmDialog = document.createElement('div');
+    confirmDialog.className = 'modal fade';
+    confirmDialog.tabIndex = -1;
+    confirmDialog.setAttribute('aria-labelledby', 'confirm-title');
+    confirmDialog.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
+      '<h2 class="modal-body h3 mb-0" id="confirm-title"></h2><div class="modal-footer">' +
+      '<button type="button" class="btn" data-bs-dismiss="modal">Volver</button>' +
+      '<button type="button" class="btn btn-danger">Eliminar</button></div></div></div>';
+    confirmDialog.querySelector('h2').textContent = text;
+    document.body.append(confirmDialog);
+  }
+  const modal = bs.Modal.getOrCreateInstance(confirmDialog);
+  return new Promise((resolve) => {
+    let confirmed = false;
+    confirmDialog.querySelector('.btn-danger').onclick = () => {
+      confirmed = true;
+      modal.hide();
+    };
+    confirmDialog.addEventListener('shown.bs.modal', () => confirmDialog.querySelector('button').focus(), { once: true });
+    confirmDialog.addEventListener('hidden.bs.modal', () => resolve(confirmed), { once: true });
+    modal.show();
+  });
 }
 
 function limpiarErrores(form) {
   for (const text of form.querySelectorAll('[data-field-error]')) text.remove();
-  for (const group of form.querySelectorAll('[data-invalid-group]')) {
-    group.classList.remove('has-error');
-    delete group.dataset.invalidGroup;
-  }
   for (const field of form.querySelectorAll('[data-invalid-field]')) {
+    field.classList.remove('is-invalid');
     field.removeAttribute('aria-invalid');
-    field.removeAttribute('aria-describedby');
+    if (field.dataset.invalidField) field.setAttribute('aria-describedby', field.dataset.invalidField);
+    else field.removeAttribute('aria-describedby');
     delete field.dataset.invalidField;
   }
 }
@@ -65,19 +99,17 @@ let fieldErrorId = 0;
 function marcarErrores(form, details) {
   Object.entries(details || {}).forEach(([name, message]) => {
     const field = Array.from(form.elements).find((input) => input.name === name);
-    if (!field || field.dataset.invalidField) return;
-    const group = field.closest('.form-group') || field.closest('label') || field.parentElement;
-    const help = document.createElement('span');
+    if (!field || field.hasAttribute('data-invalid-field')) return;
+    const help = document.createElement('div');
     help.id = 'field-error-' + ++fieldErrorId;
     help.dataset.fieldError = '';
-    help.className = 'help-block';
+    help.className = 'invalid-feedback d-block';
     help.textContent = message;
-    group.classList.add('has-error');
-    group.dataset.invalidGroup = '';
-    field.dataset.invalidField = 'true';
+    field.classList.add('is-invalid');
+    field.dataset.invalidField = field.getAttribute('aria-describedby') || '';
     field.setAttribute('aria-invalid', 'true');
-    field.setAttribute('aria-describedby', help.id);
-    group.append(help);
+    field.setAttribute('aria-describedby', (field.dataset.invalidField + ' ' + help.id).trim());
+    (field.closest('.input-group') || field).after(help);
   });
 }
 
@@ -108,7 +140,16 @@ function manejarFormulario(form, submit) {
     } catch (error) {
       const field = camposPorError[error.code];
       marcarErrores(form, error.details || (field ? { [field]: error.message } : null));
-      await notificarError(error);
+      const body = form.querySelector('.modal-body');
+      if (body) {
+        const alert = document.createElement('div');
+        alert.dataset.fieldError = '';
+        alert.className = 'alert alert-danger';
+        alert.setAttribute('role', 'alert');
+        alert.textContent = error.message;
+        body.prepend(alert);
+      }
+      notificarError(error);
     } finally {
       delete form.dataset.saving;
       buttons.forEach((button) => { button.disabled = false; });
@@ -116,12 +157,39 @@ function manejarFormulario(form, submit) {
   });
 }
 
+function pintarCargando(tbody, columns) {
+  tbody.setAttribute('aria-busy', 'true');
+  tbody.replaceChildren();
+  for (let i = 0; i < 3; i++) {
+    const row = tbody.insertRow();
+    row.className = 'placeholder-glow';
+    row.setAttribute('aria-hidden', 'true');
+    for (let j = 0; j < columns; j++) {
+      row.insertCell().innerHTML = '<span class="placeholder rounded col-9"></span>';
+    }
+  }
+}
+
+function pintarError(tbody, columns, retry) {
+  pintarTabla(tbody, [], columns, 'No se pudieron cargar los datos.');
+  const cell = tbody.rows[0].cells[0];
+  cell.firstElementChild.replaceWith(icono('alert-circle'));
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-sm ms-2';
+  button.textContent = 'Reintentar';
+  button.addEventListener('click', () => retry().catch(notificarError));
+  cell.append(button);
+}
+
 function pintarTabla(tbody, rows, columns, empty) {
+  tbody.setAttribute('aria-busy', 'false');
   tbody.replaceChildren();
   if (!rows.length) {
     const cell = tbody.insertRow().insertCell();
     cell.colSpan = columns;
-    cell.textContent = empty;
+    cell.className = 'text-center py-5';
+    cell.append(icono('inbox'), document.createTextNode(' ' + empty));
     return;
   }
   rows.forEach((values) => {
@@ -137,8 +205,10 @@ function pintarTabla(tbody, rows, columns, empty) {
 function botonAccion(label, style, action, id) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-xs btn-' + style;
-  button.textContent = label;
+  button.className = 'btn btn-sm btn-outline-' + style;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.append(icono({ edit: 'edit', delete: 'trash', cancel: 'ban' }[action]));
   button.dataset.action = action;
   button.dataset.id = id;
   return button;
@@ -147,7 +217,7 @@ function botonAccion(label, style, action, id) {
 function accionesCrud(id) {
   const group = document.createElement('div');
   group.className = 'btn-group';
-  group.append(botonAccion('Editar', 'warning', 'edit', id), botonAccion('Eliminar', 'danger', 'delete', id));
+  group.append(botonAccion('Editar', 'primary', 'edit', id), botonAccion('Eliminar', 'danger', 'delete', id));
   return group;
 }
 
@@ -163,7 +233,7 @@ function configurarCrud({ root, createForm, modal, table, reload, fill, payload 
   manejarFormulario(editForm, async (values) => {
     await api('PUT', root + '/' + encodeURIComponent(editingId), payload(values));
     editForm.reset();
-    window.jQuery(modal).modal('hide');
+    bs.Modal.getOrCreateInstance(modal).hide();
     await reload();
     await notificarExito('Cambios guardados.');
   });
@@ -178,7 +248,8 @@ function configurarCrud({ root, createForm, modal, table, reload, fill, payload 
         editingId = button.dataset.id;
         editForm.reset();
         fill(editForm, item);
-        window.jQuery(modal).modal('show');
+        modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
+        bs.Modal.getOrCreateInstance(modal).show();
       } else if (await confirmarEliminacion()) {
         await api('DELETE', url);
         await reload();
@@ -188,6 +259,7 @@ function configurarCrud({ root, createForm, modal, table, reload, fill, payload 
       await notificarError(error);
     } finally {
       button.disabled = false;
+      if (button.dataset.action === 'delete') button.focus();
     }
   });
 }

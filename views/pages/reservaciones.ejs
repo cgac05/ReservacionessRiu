@@ -1,46 +1,41 @@
-<div class="box box-default">
-  <div class="box-header with-border"><h2 class="box-title">Filtros</h2></div>
-  <div class="box-body">
-    <form id="filtros-reservaciones" class="row" data-page="<%= pagina %>">
-      <fieldset class="col-md-3 status-filters"><legend>Estados</legend>
-        <% allowedStates.forEach((state) => { %><label class="checkbox-inline"><input type="checkbox" name="estado" value="<%= state %>" <%= selectedStates.includes(state) ? 'checked' : '' %>> <%= state %></label><% }) %>
-        <label class="checkbox-inline"><input type="checkbox" name="conSaldo" value="1" <%= query.conSaldo === '1' ? 'checked' : '' %>> Con saldo</label>
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Filtros</h2></div>
+  <div class="card-body">
+    <form id="filtros-reservaciones" class="row g-3" data-page="<%= pagina %>">
+      <fieldset class="col-12"><legend class="form-label">Estados</legend>
+        <% allowedStates.forEach((state) => { %><label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="estado" value="<%= state %>" <%= selectedStates.includes(state) ? 'checked' : '' %>> <%= state %></label><% }) %>
+        <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="conSaldo" value="1" <%= query.conSaldo === '1' ? 'checked' : '' %>> Con saldo</label>
       </fieldset>
-      <div class="col-md-3">
-        <div class="form-group"><label for="filter-fecha-desde">Entrada desde</label><input id="filter-fecha-desde" type="date" class="form-control" name="desde" value="<%= query.desde || '' %>"></div>
-        <div class="form-group"><label for="filter-fecha-hasta">Salida hasta</label><input id="filter-fecha-hasta" type="date" class="form-control" name="hasta" value="<%= query.hasta || '' %>"></div>
-      </div>
-      <div class="col-md-3">
-        <div class="form-group"><label for="filter-tipo">Tipo</label><select id="filter-tipo" class="form-control" name="tipo"><option value="">Todos</option><% types.forEach((type) => { %><option value="<%= type.nombre %>" <%= query.tipo === type.nombre ? 'selected' : '' %>><%= type.nombre %></option><% }) %></select></div>
-        <div class="form-group"><label for="filter-numero">ID de reservación</label><input id="filter-numero" type="search" class="form-control" name="id" pattern="[0-9a-fA-F]{24}" maxlength="24" value="<%= query.id || '' %>"></div>
-      </div>
-      <div class="col-md-3 filter-actions">
-        <button class="btn btn-success btn-block" type="submit">Actualizar búsqueda</button>
-        <button class="btn btn-default btn-block" type="button" id="limpiar-filtros">Limpiar filtros</button>
-        <a class="btn btn-success btn-block" href="/reservaciones/nueva"><i class="fa fa-plus" aria-hidden="true"></i> Crear nueva reservación</a>
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-fecha-desde">Entrada desde</label><input id="filter-fecha-desde" type="date" class="form-control" name="desde" value="<%= query.desde || '' %>"></div>
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-fecha-hasta">Salida hasta</label><input id="filter-fecha-hasta" type="date" class="form-control" name="hasta" value="<%= query.hasta || '' %>"></div>
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-tipo">Tipo</label><select id="filter-tipo" class="form-select" name="tipo"><option value="">Todos</option><% types.forEach((type) => { %><option value="<%= type.nombre %>" <%= query.tipo === type.nombre ? 'selected' : '' %>><%= type.nombre %></option><% }) %></select></div>
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-numero">ID de reservación</label><input id="filter-numero" type="search" class="form-control" name="id" pattern="[0-9a-fA-F]{24}" maxlength="24" value="<%= query.id || '' %>"></div>
+      <div class="col-12 btn-list">
+        <button class="btn btn-primary" type="submit">Actualizar búsqueda</button>
+        <button class="btn btn-outline-secondary" type="button" id="limpiar-filtros">Limpiar filtros</button>
       </div>
     </form>
   </div>
 </div>
-<div class="box box-info">
-  <div class="box-header with-border"><h2 class="box-title">Reservaciones</h2></div>
-  <div class="table-responsive"><table class="table table-bordered table-striped tablaperfil">
-    <thead><tr><th>ID</th><th>Cliente</th><th>Entrada</th><th>Salida</th><th>Noches</th><th>Habitaciones</th><th>Tipo</th><th>Estado</th><th>Total</th><th>Saldo</th><th>Acciones</th></tr></thead>
-    <tbody id="reservaciones-lista"><tr><td colspan="11">Cargando reservaciones…</td></tr></tbody>
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Reservaciones</h2></div>
+  <div class="table-responsive"><table class="table reservas table-vcenter card-table">
+    <thead><tr><th>ID</th><th>Cliente</th><th>Estancia</th><th>Habitaciones</th><th>Estado</th><th>Total</th><th>Saldo</th><th>Acciones</th></tr></thead>
+    <tbody id="reservaciones-lista"><tr><td colspan="8">Cargando reservaciones…</td></tr></tbody>
   </table></div>
-  <div class="box-footer"><nav class="pagination-controls" aria-label="Paginación">
-    <button type="button" class="btn btn-default btn-sm" id="pagina-anterior" hidden>Anterior</button>
+  <div class="card-footer"><nav class="d-flex justify-content-between align-items-center gap-2" aria-label="Paginación">
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="pagina-anterior" hidden>Anterior</button>
     <span id="reservaciones-pagina" role="status">Cargando…</span>
-    <button type="button" class="btn btn-default btn-sm" id="pagina-siguiente" hidden>Siguiente</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="pagina-siguiente" hidden>Siguiente</button>
   </nav></div>
 </div>
 
-<div class="modal modal-default fade" id="modal-cancelar-reserva" tabindex="-1" role="dialog" aria-labelledby="cancelacion-titulo">
-  <div class="modal-dialog" role="document"><div class="modal-content">
+<div class="modal fade" id="modal-cancelar-reserva" tabindex="-1" role="dialog" aria-labelledby="cancelacion-titulo">
+  <div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content">
     <form id="cancelar-reserva-form" method="post">
       <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">&times;</button>
-        <h4 id="cancelacion-titulo" class="modal-title text-warning">Cancelar reservación</h4>
+        <h4 id="cancelacion-titulo" class="modal-title">Cancelar reservación</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body">
         <p id="cancelacion-cliente"></p>
@@ -48,7 +43,7 @@
         <p>La cancelación libera las habitaciones y se registra en el historial.</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
         <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
       </div>
     </form>

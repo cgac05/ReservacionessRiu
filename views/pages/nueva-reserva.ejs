@@ -1,21 +1,16 @@
-<div class="row">
-  <div class="col-md-4">
-    <a href="/reservaciones" class="btn btn-success btn-block margin-bottom">Volver a las reservaciones</a>
-    <div class="box box-solid">
-      <div class="box-header with-border"><h2 class="box-title">Estado de la reservación</h2></div>
-      <div class="box-body" id="estado-nueva-reserva" aria-live="polite">Pendiente</div>
-    </div>
-    <div class="box box-widget widget-user" id="guest-card">
-      <div class="widget-user-header bg-gray" id="guest-card-header">
-        <h3 class="widget-user-username" id="guest-name">Buscar huésped</h3>
-        <h5 class="widget-user-desc" id="guest-status">Consulta por número de teléfono</h5>
+<div class="row gx-3 gy-4">
+  <div class="col-lg-4">
+    <div class="card" id="guest-card">
+      <div class="card-header bg-secondary-lt gap-3" id="guest-card-header">
+        <span class="avatar rounded-circle bg-primary text-white" id="guest-avatar" aria-hidden="true">?</span>
+        <div><h2 class="card-title" id="guest-name">Buscar huésped</h2>
+        <div id="guest-status">Consulta por número de teléfono</div></div>
       </div>
-      <div class="widget-user-image"><img class="img-circle" src="/assets/adminlte/img/user2-160x160.jpg" alt="Foto predeterminada de usuario"></div>
-      <div class="box-footer">
+      <div class="card-body">
         <form id="client-search-form" method="post">
-          <div class="form-group"><label for="buscar-codigo-pais">Teléfono</label><select id="buscar-codigo-pais" name="codigo_pais" class="form-control phone-country" aria-label="País del teléfono"><%- include('../partials/country-options') %></select><div class="input-group"><span class="input-group-addon">+<span id="search-dial-code">52</span></span><input id="buscar-telefono" name="telefono" pattern="[0-9 ]{7,12}" class="form-control phone-input" type="tel" required maxlength="12" autocomplete="tel-national" inputmode="numeric" placeholder="614 123 4567"></div><p class="help-block">Hasta 10 dígitos nacionales.</p></div>
-          <button class="btn btn-default btn-block" type="submit">Buscar huésped</button>
-          <div id="client-search-message" class="status-message" aria-live="polite"></div>
+          <div class="mb-3"><label class="form-label" for="buscar-codigo-pais">País del teléfono</label><select id="buscar-codigo-pais" name="codigo_pais" class="form-select mb-2 phone-country" aria-label="País del teléfono"><%- include('../partials/country-options') %></select></div><div class="mb-3"><div class="input-group"><span class="input-group-text">+<span id="search-dial-code">52</span></span><input aria-label="Teléfono" id="buscar-telefono" name="telefono" pattern="[0-9 ]{7,12}" class="form-control phone-input" type="tel" required maxlength="12" autocomplete="tel-national" inputmode="numeric" placeholder="614 123 4567"></div><p class="form-hint">Hasta 10 dígitos nacionales.</p></div>
+          <button class="btn btn-outline-primary w-100" type="submit">Buscar huésped</button>
+          <div id="client-search-message" class="mt-2" aria-live="polite"></div>
         </form>
         <div id="client-details" hidden>
           <p><strong>Correo:</strong> <span id="guest-email"></span></p>
@@ -23,45 +18,46 @@
           <p><strong>Reservas anteriores:</strong> <span id="guest-reservation-count">0</span></p>
           <h4>Historial reciente</h4>
           <ul id="guest-history" class="list-unstyled"></ul>
-          <button class="btn btn-link btn-xs" id="change-guest" type="button">Buscar otro huésped</button>
+          <button class="btn btn-link btn-sm" id="change-guest" type="button">Buscar otro huésped</button>
         </div>
         <div id="client-registration" hidden>
           <hr>
           <p id="client-registration-title"><strong>Registrar huésped nuevo</strong></p>
           <form id="client-form" method="post">
-            <div class="form-group"><label for="nuevo-nombre">Nombre</label><input id="nuevo-nombre" required maxlength="100" class="form-control" name="nombre"></div>
-            <div class="form-group"><label for="nuevo-apellido">Apellido</label><input id="nuevo-apellido" required maxlength="100" class="form-control" name="apellido"></div>
-            <div class="form-group"><label for="nuevo-email">Correo</label><input id="nuevo-email" required type="email" maxlength="150" class="form-control" name="email"></div>
-            <div class="form-group"><label for="nuevo-codigo-pais">Teléfono</label><select id="nuevo-codigo-pais" class="form-control phone-country" name="codigo_pais" aria-label="País del teléfono"><%- include('../partials/country-options') %></select><div class="input-group"><span class="input-group-addon">+<span id="registration-dial-code">52</span></span><input id="nuevo-telefono" pattern="[0-9 ]{7,12}" required type="tel" maxlength="12" inputmode="numeric" class="form-control phone-input" name="telefono" placeholder="614 123 4567"></div><p class="help-block">Se guardarán únicamente los dígitos, hasta 10.</p></div>
-            <button id="create-client" class="btn btn-default btn-block" type="submit">Registrar y seleccionar huésped</button>
-            <div id="client-message" class="status-message" aria-live="polite"></div>
+            <div class="mb-3"><label class="form-label" for="nuevo-nombre">Nombre</label><input id="nuevo-nombre" required maxlength="100" class="form-control" name="nombre"></div>
+            <div class="mb-3"><label class="form-label" for="nuevo-apellido">Apellido</label><input id="nuevo-apellido" required maxlength="100" class="form-control" name="apellido"></div>
+            <div class="mb-3"><label class="form-label" for="nuevo-email">Correo</label><input id="nuevo-email" required type="email" maxlength="150" class="form-control" name="email"></div>
+            <div class="mb-3"><label class="form-label" for="nuevo-codigo-pais">País del teléfono</label><select id="nuevo-codigo-pais" class="form-select mb-2 phone-country" name="codigo_pais" aria-label="País del teléfono"><%- include('../partials/country-options') %></select></div><div class="mb-3"><div class="input-group"><span class="input-group-text">+<span id="registration-dial-code">52</span></span><input aria-label="Teléfono" id="nuevo-telefono" pattern="[0-9 ]{7,12}" required type="tel" maxlength="12" inputmode="numeric" class="form-control phone-input" name="telefono" placeholder="614 123 4567"></div><p class="form-hint">Se guardarán únicamente los dígitos, hasta 10.</p></div>
+            <button id="create-client" class="btn btn-outline-primary w-100" type="submit">Registrar y seleccionar huésped</button>
+            <div id="client-message" class="mt-2" aria-live="polite"></div>
           </form>
         </div>
       </div>
     </div>
   </div>
-  <div class="col-md-8">
-    <form method="post" id="reservation-form" class="box box-info">
-      <div class="box-header with-border"><h2 class="box-title">Datos de la reservación</h2></div><div class="box-body">
+  <div class="col-lg-8">
+    <form method="post" id="reservation-form" class="card">
+      <div class="card-header flex-wrap gap-2"><h2 class="card-title me-auto">Datos de la reservación</h2><span class="badge bg-blue-lt" id="estado-nueva-reserva" aria-live="polite">Pendiente</span></div><div class="card-body">
         <input type="hidden" name="cliente_id" id="cliente_id">
         <div id="reservation-validation-message" class="alert alert-warning" role="alert" aria-live="assertive" hidden></div>
-        <p id="selected-guest-message" class="help-block">Busca y selecciona un huésped en la ficha para continuar.</p>
-        <div class="form-group"><label for="fecha_entrada">Fecha de entrada</label><input class="form-control" type="date" required min="<%= today %>" name="fecha_entrada" id="fecha_entrada"></div>
-        <div class="form-group"><label for="fecha_salida">Fecha de salida</label><input class="form-control" type="date" required name="fecha_salida" id="fecha_salida"></div>
-        <div class="form-group"><label for="tipo_id">Tipo de habitación (opcional)</label><select class="form-control" id="tipo_id"><option value="">Cualquier tipo</option><% types.forEach((type) => { %><option value="<%= type._id %>"><%= type.nombre %></option><% }) %></select></div>
-        <button class="btn btn-default" type="button" id="check-availability">Consultar disponibilidad</button>
-        <div id="availability-message" class="status-message" aria-live="polite"></div>
-        <fieldset class="form-group"><legend>Habitaciones disponibles</legend><div id="available-rooms">Consulta las fechas para mostrar habitaciones.</div></fieldset>
-        <div class="well well-sm">
-          <label><input type="checkbox" id="enable-initial-payment" name="iniciar_pago" value="si"> Registrar un abono inicial</label>
+        <p id="selected-guest-message" class="form-hint">Busca y selecciona un huésped en la ficha para continuar.</p>
+        <div class="row"><div class="col-sm-6 mb-3"><label class="form-label" for="fecha_entrada">Fecha de entrada</label><input class="form-control" type="date" required min="<%= today %>" name="fecha_entrada" id="fecha_entrada"></div>
+        <div class="col-sm-6 mb-3"><label class="form-label" for="fecha_salida">Fecha de salida</label><input class="form-control" type="date" required name="fecha_salida" id="fecha_salida"></div></div>
+        <div class="mb-3"><label class="form-label" for="tipo_id">Tipo de habitación (opcional)</label><select class="form-select mb-2" id="tipo_id"><option value="">Cualquier tipo</option><% types.forEach((type) => { %><option value="<%= type._id %>"><%= type.nombre %></option><% }) %></select></div>
+        <button class="btn btn-outline-primary" type="button" id="check-availability">Consultar disponibilidad</button>
+        <div id="availability-message" class="mt-2" aria-live="polite"></div>
+        <fieldset class="mb-3"><legend class="form-label mt-3">Habitaciones disponibles (máximo 10)</legend><div class="form-selectgroup" id="available-rooms">Consulta las fechas para mostrar habitaciones.</div></fieldset>
+        <div class="border rounded p-3 mb-3">
+          <label class="form-check"><input class="form-check-input" type="checkbox" id="enable-initial-payment" name="iniciar_pago" value="si"> Registrar un abono inicial</label>
           <div id="initial-payment-fields" class="row" hidden>
-            <div class="col-sm-4 form-group"><label for="monto_inicial">Monto</label><input id="monto_inicial" class="form-control" type="number" name="monto_inicial" min="0.01" max="99999999.99" step="0.01" disabled></div>
-            <div class="col-sm-4 form-group"><label for="metodo_pago_inicial">Método</label><select id="metodo_pago_inicial" class="form-control" name="metodo_pago_inicial" disabled><option value="">Selecciona</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div>
-            <div class="col-sm-4 form-group"><label for="referencia_inicial">Referencia (opcional)</label><input id="referencia_inicial" class="form-control" maxlength="50" name="referencia_inicial" disabled></div>
+            <div class="col-sm-4 mb-3"><label class="form-label" for="monto_inicial">Monto</label><input id="monto_inicial" class="form-control" type="number" name="monto_inicial" min="0.01" max="99999999.99" step="0.01" disabled></div>
+            <div class="col-sm-4 mb-3"><label class="form-label" for="metodo_pago_inicial">Método</label><select id="metodo_pago_inicial" class="form-select mb-2" name="metodo_pago_inicial" disabled><option value="">Selecciona</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div>
+            <div class="col-sm-4 mb-3"><label class="form-label" for="referencia_inicial">Referencia (opcional)</label><input id="referencia_inicial" class="form-control" maxlength="50" name="referencia_inicial" disabled></div>
           </div>
-          <p class="help-block">El abono queda en la colección de pagos; no se realiza un cobro externo.</p>
+          <p class="form-hint">El abono se registra sin realizar un cobro externo.</p>
         </div>
         <button class="btn btn-primary" type="submit">Registrar reservación</button>
+        <a class="btn btn-link" href="/reservaciones">Volver</a>
       </div>
     </form>
   </div>

@@ -26,8 +26,9 @@
     clientId.value = '';
     guestDetails.hidden = true;
     guestRegistration.hidden = true;
-    guestHeader.classList.remove('guest-header-loyal');
-    guestHeader.classList.add('bg-gray');
+    guestHeader.classList.remove('bg-green-lt');
+    guestHeader.classList.add('bg-secondary-lt');
+    byId('guest-avatar').textContent = '?';
     byId('guest-name').textContent = 'Buscar huésped';
     byId('guest-status').textContent = 'Consulta por número de teléfono';
     selectedGuest.textContent = 'Busca y selecciona un huésped en la ficha para continuar.';
@@ -37,14 +38,15 @@
   function showClient(client, count = 0, history = []) {
     const name = client.nombre + ' ' + client.apellido;
     clientId.value = client._id;
+    byId('guest-avatar').textContent = (client.nombre[0] + client.apellido[0]).toUpperCase();
     selectedGuest.textContent = 'Huésped seleccionado: ' + name;
     byId('guest-name').textContent = name;
     byId('guest-status').textContent = count > 5 ? 'Huésped frecuente' : 'Cliente registrado';
     byId('guest-email').textContent = client.email || 'Sin correo';
     byId('guest-phone').textContent = client.telefono ? '+' + (client.codigo_pais || '52') + ' ' + formatPhoneInput(client.telefono) : 'Sin teléfono';
     byId('guest-reservation-count').textContent = count;
-    guestHeader.classList.toggle('guest-header-loyal', count > 5);
-    guestHeader.classList.toggle('bg-gray', count <= 5);
+    guestHeader.classList.toggle('bg-green-lt', count > 5);
+    guestHeader.classList.toggle('bg-secondary-lt', count <= 5);
     const historyList = byId('guest-history');
     historyList.replaceChildren();
     for (const item of history) {
@@ -130,6 +132,12 @@
     message.textContent = 'Consulta la disponibilidad con los filtros nuevos.';
   });
 
+  list.addEventListener('change', () => {
+    const count = list.querySelectorAll(':checked').length;
+    for (const input of list.querySelectorAll('input')) input.disabled = !input.checked && count >= 10;
+    message.textContent = count + ' de 10 habitaciones seleccionadas.';
+  });
+
   check.addEventListener('click', async () => {
     if (!start.reportValidity() || !end.reportValidity()) return;
     const request = ++availabilityRequest;
@@ -143,12 +151,16 @@
       message.textContent = rooms.length ? rooms.length + ' habitación(es) disponible(s).' : 'No hay habitaciones disponibles.';
       for (const room of rooms) {
         const label = document.createElement('label');
-        label.className = 'room-option';
+        label.className = 'form-selectgroup-item';
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.name = 'habitaciones';
         input.value = room._id;
-        label.append(input, document.createTextNode(' Habitación ' + room.numero + ' · ' + room.tipo.nombre));
+        input.className = 'form-selectgroup-input';
+        const tile = document.createElement('span');
+        tile.className = 'form-selectgroup-label p-3';
+        tile.textContent = ' Habitación ' + room.numero + ' · ' + room.tipo.nombre;
+        label.append(input, tile);
         list.append(label);
       }
     } catch (error) {

@@ -1,13 +1,13 @@
-<div class="box box-warning">
-  <div class="box-header with-border"><h2 class="box-title">Cancelar <%= reservation._id %></h2></div>
-  <div class="box-body">
-    <p>Cliente: <%= reservation.cliente.nombre %> <%= reservation.cliente.apellido %></p>
-    <p>Entrada: <%= reservation.fecha_entrada.toISOString().slice(0, 10) %> · Pagado: $<%= reservation.pagado.toString() %></p>
-    <p>Penalización: <strong><%= penaltyPercent %>%</strong> · Reembolso: <strong>$<%= refund.toString() %></strong></p>
-    <p id="cancelacion-estado" role="status">La cancelación libera las habitaciones y queda registrada en el historial.</p>
-    <form id="cancelar-reserva-individual" method="post" data-id="<%= reservation._id %>">
-      <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Cancelar <%= reservation._id %></h2></div>
+  <div class="card-body">
+    <%- include('../partials/resumen') %>
+    <p>Entrada: <%= reservation.fecha_entrada.toISOString().slice(0,10) %></p>
+    <p>Penalización: <strong><%= penaltyPercent %>%<% if (locals.penalty != null) { %> ($<%= locals.penalty %>)<% } %></strong> · Reembolso: <strong>$<%= refund.toString() %></strong></p>
+    <p class="alert alert-warning" id="cancelacion-estado" role="status">La cancelación libera las habitaciones y queda registrada en el historial.</p>
+    <form class="row g-3 align-items-end mb-3" id="cancelar-reserva-individual" method="post" data-id="<%= reservation._id %>">
+      <button type="submit" class="btn col-auto ms-2 btn-danger">Confirmar cancelación</button>
     </form>
-    <a class="btn btn-default" href="/reservaciones">Volver</a>
+    <a class="btn col-auto ms-2 btn-outline-secondary" href="/reservaciones">Volver</a>
   </div>
 </div>

@@ -1,2 +1,5 @@
-<div class="alert alert-warning"><%= message %></div>
-<p><a href="/reservaciones">Volver a reservaciones</a></p>
+<section class="empty card">
+  <div class="empty-icon"><i class="ti ti-alert-circle" aria-hidden="true"></i></div>
+  <p class="empty-title"><%= locals.message || 'Página no disponible.' %></p>
+  <div class="empty-action"><a class="btn btn-primary" href="/reservaciones">Volver a reservaciones</a></div>
+</section>

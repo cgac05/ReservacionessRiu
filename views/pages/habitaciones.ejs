@@ -1,28 +1,28 @@
-<div class="box box-info">
-  <div class="box-header with-border"><h2 class="box-title">Tipos de habitación</h2></div>
-  <div class="box-body">
-    <form id="tipo-form" method="post" class="form-inline">
-      <%- include('../partials/type-fields', { edit: false }) %>
-      <button class="btn btn-primary" type="submit">Agregar tipo</button>
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Tipos de habitación</h2></div>
+  <div class="card-body">
+    <form id="tipo-form" method="post" class="row g-3 align-items-end">
+      <%- include('../partials/type-fields', { edit: false, idp: 'type-new' }) %>
+      <div class="col-auto"><button class="btn btn-primary" type="submit">Agregar tipo</button></div>
     </form>
   </div>
-  <div class="table-responsive"><table class="table table-bordered table-striped">
+  <div class="table-responsive"><table class="table table-vcenter card-table">
     <thead><tr><th>Nombre</th><th>Capacidad</th><th>Tarifa</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody id="tipos-lista"><tr><td colspan="5">Cargando tipos…</td></tr></tbody>
   </table></div>
 </div>
-<div class="box box-info">
-  <div class="box-header with-border"><h2 class="box-title">Habitaciones</h2></div>
-  <div class="box-body">
-    <form id="habitacion-form" method="post" class="form-inline">
-      <%- include('../partials/room-fields', { edit: false }) %>
-      <button class="btn btn-primary" type="submit">Agregar habitación</button>
+<div class="card mb-4">
+  <div class="card-header"><h2 class="card-title">Habitaciones</h2></div>
+  <div class="card-body">
+    <form id="habitacion-form" method="post" class="row g-3 align-items-end">
+      <%- include('../partials/room-fields', { edit: false, idp: 'room-new' }) %>
+      <div class="col-auto"><button class="btn btn-primary" type="submit">Agregar habitación</button></div>
     </form>
   </div>
-  <div class="table-responsive"><table class="table table-bordered table-striped">
+  <div class="table-responsive"><table class="table table-vcenter card-table">
     <thead><tr><th>Número</th><th>Piso</th><th>Tipo</th><th>Estado físico</th><th>Acciones</th></tr></thead>
     <tbody id="habitaciones-lista"><tr><td colspan="5">Cargando habitaciones…</td></tr></tbody>
   </table></div>
 </div>
-<%- include('../partials/edit-modal', { id: 'editar-tipo', title: 'Editar tipo de habitación', fields: include('../partials/type-fields', { edit: true }) }) %>
-<%- include('../partials/edit-modal', { id: 'editar-habitacion', title: 'Editar habitación', fields: include('../partials/room-fields', { edit: true }) }) %>
+<%- include('../partials/edit-modal', { id: 'editar-tipo', title: 'Editar tipo de habitación', fields: include('../partials/type-fields', { edit: true, idp: 'type-edit' }) }) %>
+<%- include('../partials/edit-modal', { id: 'editar-habitacion', title: 'Editar habitación', fields: include('../partials/room-fields', { edit: true, idp: 'room-edit' }) }) %>

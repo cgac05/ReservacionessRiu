@@ -12,7 +12,9 @@
     if (reservation.estado === 'Confirmada') states.push('Finalizada');
     form.elements.estado.replaceChildren(...states.map((state, index) => new Option(state, state, index === 0)));
     if (reservation.estado === 'Finalizada') form.querySelector('button[type=submit]').hidden = true;
-    document.getElementById('edicion-resumen').textContent = 'Total: $' + reservation.total + ' · Pagado: $' + reservation.pagado + ' · Saldo: $' + reservation.saldo;
+    for (const key of ['total', 'pagado', 'saldo']) {
+      document.getElementById('resumen-' + key).textContent = '$' + reservation[key];
+    }
     await notificarExito('Reservación actualizada.');
   });
 })();

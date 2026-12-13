@@ -1,22 +1,20 @@
-const { cpSync, mkdirSync, readFileSync, readdirSync, statSync } = require('node:fs');
+const { cpSync, rmSync, mkdirSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const publicDir = path.join(root, 'public');
 const viewsDir = path.join(root, 'views');
 const copies = [
-  ['node_modules/admin-lte/dist', 'assets/adminlte'],
-  ['node_modules/bootstrap/dist', 'assets/bootstrap'],
-  ['node_modules/jquery/dist', 'assets/jquery'],
-  ['vistas/recursos/dist', 'recursos/dist'],
-  ['vistas/recursos/bower_components/font-awesome', 'recursos/bower_components/font-awesome'],
-  ['vistas/recursos/bower_components/Ionicons', 'recursos/bower_components/Ionicons'],
+  ['public/vendor', 'public/vendor'],
   ['vistas/imagenes', 'imagenes'],
   ['public/app.css', 'public/app.css'],
   ['public/js', 'public/js']
 ];
 
 // Vercel publica public/ en la raíz. Los destinos reproducen las URLs de las vistas.
+for (const dir of ['assets', 'recursos', 'imagenes', 'public']) {
+  rmSync(path.join(publicDir, dir), { recursive: true, force: true });
+}
 for (const [source, target] of copies) {
   const destination = path.join(publicDir, target);
   mkdirSync(path.dirname(destination), { recursive: true });
@@ -24,7 +22,10 @@ for (const [source, target] of copies) {
 }
 
 const layout = readFileSync(path.join(viewsDir, 'layouts/main.ejs'), 'utf8');
-const screens = [...layout.matchAll(/'\.\.\/pages\/[^']+': '([\w-]+)'/g)].map((match) => match[1]);
+const screenMap = layout.match(/const screens\s*=\s*\{([^}]*)\}/)?.[1] || '';
+const screens = [...screenMap.matchAll(/'\.\.\/pages\/[^']+': '([\w-]+)'/g)].map((match) => match[1]);
+require('./vendor').verifyFonts(path.join(publicDir, 'public/vendor'));
+if (!screens.length) throw Error('Mapa de pantallas vacío');
 const resources = new Set(screens.map((screen) => `/public/js/${screen}.js`));
 for (const name of readdirSync(viewsDir, { recursive: true })) {
   if (!name.endsWith('.ejs')) continue;

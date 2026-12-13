@@ -7,7 +7,15 @@
   async function reload() {
     const current = ++loadRequest;
     const query = new URLSearchParams({ q: search.elements.q.value.trim() });
-    const clients = await api('GET', root + '?' + query);
+    pintarCargando(table, 4);
+    let clients;
+    try {
+      clients = await api('GET', root + '?' + query);
+    } catch (error) {
+      if (current !== loadRequest) return;
+      pintarError(table, 4, reload);
+      throw error;
+    }
     if (current !== loadRequest) return;
     pintarTabla(table, clients.map((client) => [
       client.nombre + ' ' + client.apellido, client.email,

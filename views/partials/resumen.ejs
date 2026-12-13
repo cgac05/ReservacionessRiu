@@ -1,0 +1,9 @@
+<h3><%= reservation.cliente?.nombre %> <%= reservation.cliente?.apellido %></h3>
+<div class="datagrid bg-primary-lt rounded p-3 mb-4" aria-live="polite">
+  <% for (const key of ['total','pagado','saldo']) { %>
+  <div class="datagrid-item">
+    <div class="datagrid-title"><%= key %></div>
+    <div class="datagrid-content h2 mb-0" id="resumen-<%= key %>"><%= reservation[key] == null ? '—' : '$' + reservation[key] %></div>
+  </div>
+  <% } %>
+</div>

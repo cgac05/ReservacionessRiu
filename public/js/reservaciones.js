@@ -25,37 +25,78 @@
 
   function link(label, style, url) {
     const item = document.createElement('a');
-    item.textContent = label;
-    item.className = 'btn btn-xs btn-' + style;
+    item.title = label;
+    item.setAttribute('aria-label', label);
+    item.append(icono({ Ticket: 'receipt', Editar: 'edit', Pago: 'credit-card' }[label]));
+    item.className = 'btn btn-sm btn-outline-' + style;
     item.href = url;
     return item;
+  }
+
+  function badge(state) {
+    const colors = { Pendiente: 'yellow', Confirmada: 'blue', Finalizada: 'green', Cancelada: 'red' };
+    const label = document.createElement('span');
+    label.className = 'badge bg-' + (colors[state] || 'secondary') + '-lt';
+    label.textContent = state;
+    return label;
   }
 
   function actions(row) {
     const base = '/reservaciones/' + encodeURIComponent(row._id);
     const group = document.createElement('div');
     group.className = 'btn-group';
-    group.append(link('Ticket', 'info', base + '/ticket'));
+    group.append(link('Ticket', 'secondary', base + '/ticket'));
     if (['Pendiente', 'Confirmada'].includes(row.estado)) {
-      group.append(link('Editar', 'warning', base + '/editar'));
+      group.append(link('Editar', 'primary', base + '/editar'));
       if (Number(row.saldo) > 0) group.append(link('Pago', 'primary', base + '/pagos/nuevo'));
       group.append(botonAccion('Cancelar', 'danger', 'cancel', row._id));
     }
     return group;
   }
 
+  function dosLineas(principal, secundaria) {
+    const box = document.createElement('div');
+    const sub = document.createElement('div');
+    sub.className = 'text-secondary small';
+    box.textContent = principal;
+    sub.textContent = secundaria;
+    box.append(sub);
+    return box;
+  }
+
+  function idCorto(id) {
+    const code = document.createElement('code');
+    code.className = 'id-corto';
+    code.textContent = id.slice(-8);
+    code.title = id;
+    code.setAttribute('aria-label', 'ID ' + id);
+    return code;
+  }
+
   async function load(requestedPage) {
     const current = ++latestRequest;
     const query = new URLSearchParams(new FormData(filters));
     query.set('pagina', requestedPage);
-    const result = await api('GET', root + '?' + query);
+    pintarCargando(table, 8);
+    previous.hidden = next.hidden = true;
+    pageInfo.textContent = 'Cargando…';
+    let result;
+    try {
+      result = await api('GET', root + '?' + query);
+    } catch (error) {
+      if (current !== latestRequest) return;
+      pageInfo.textContent = 'Error de carga';
+      pintarError(table, 8, () => load(requestedPage));
+      throw error;
+    }
     if (current !== latestRequest) return;
     if (requestedPage > result.paginas) return load(result.paginas);
     page = result.pagina;
     pintarTabla(table, result.rows.map((row) => [
-      row._id, row.cliente, row.entrada, row.salida, row.noches, row.habitaciones.join(', '),
-      row.tipos.join(', '), row.estado, '$' + row.total, '$' + row.saldo, actions(row)
-    ]), 11, 'No hay reservaciones para los filtros seleccionados.');
+      idCorto(row._id), row.cliente,
+      dosLineas(row.entrada + ' → ' + row.salida, row.noches + (Number(row.noches) === 1 ? ' noche' : ' noches')),
+      dosLineas(row.habitaciones.join(', '), row.tipos.join(', ')), badge(row.estado), '$' + row.total, '$' + row.saldo, actions(row)
+    ]), 8, 'No hay reservaciones para los filtros seleccionados.');
     previous.hidden = page <= 1;
     next.hidden = page >= result.paginas;
     pageInfo.textContent = 'Página ' + page + ' de ' + result.paginas + ' · ' + result.total + ' reservaciones';
@@ -89,10 +130,12 @@
       const preview = await api('GET', root + '/' + encodeURIComponent(id) + '/cancelacion');
       const client = preview.reservation.cliente;
       document.getElementById('cancelacion-cliente').textContent = client.nombre + ' ' + client.apellido;
-      document.getElementById('cancelacion-penalizacion').textContent = preview.penaltyPercent + '%';
+      document.getElementById('cancelacion-penalizacion').textContent = preview.penaltyPercent + '%' + (preview.penalty == null ? '' : ' ($' + preview.penalty + ')');
       document.getElementById('cancelacion-reembolso').textContent = '$' + preview.refund;
       selectedId = id;
-      window.jQuery(modal).modal('show');
+      cancelForm.reset();
+      modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
+      bs.Modal.getOrCreateInstance(modal).show();
     } catch (error) {
       await notificarError(error);
     } finally {
@@ -103,7 +146,7 @@
   manejarFormulario(cancelForm, async () => {
     await api('DELETE', root + '/' + encodeURIComponent(selectedId));
     cancelForm.reset();
-    window.jQuery(modal).modal('hide');
+    bs.Modal.getOrCreateInstance(modal).hide();
     await load(page);
     await notificarExito('Reservación cancelada.');
   });

@@ -11,13 +11,13 @@
 
   // Mostrar u ocultar la contraseña.
   if (ver && contrasena) {
-    var icono = ver.querySelector('.fa');
+    var icono = ver.querySelector('.ti');
     ver.hidden = false;
     ver.addEventListener('click', function () {
       var mostrar = contrasena.type === 'password';
       contrasena.type = mostrar ? 'text' : 'password';
       ver.setAttribute('aria-pressed', String(mostrar));
-      if (icono) icono.className = 'fa fa-fw ' + (mostrar ? 'fa-eye-slash' : 'fa-eye');
+      if (icono) icono.className = 'ti ' + (mostrar ? 'ti-eye-off' : 'ti-eye');
     });
   }
 
@@ -42,7 +42,7 @@
       enviando = true;
       enviar.disabled = true;
       enviar.setAttribute('aria-busy', 'true');
-      enviar.innerHTML = '<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> <span>Iniciando sesión…</span>';
+      enviar.innerHTML = '<i class="spinner-border spinner-border-sm" aria-hidden="true"></i> <span>Iniciando sesión…</span>';
     });
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
