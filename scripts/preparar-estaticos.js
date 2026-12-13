@@ -31,6 +31,9 @@ const resources = new Set(screens.map((screen) => `/public/js/${screen}.js`));
 for (const name of readdirSync(viewsDir, { recursive: true })) {
   if (!name.endsWith('.ejs')) continue;
   const template = readFileSync(path.join(viewsDir, name), 'utf8');
+  for (const [, set] of template.matchAll(/\bsrcset="([^"]+)"/g)) {
+    for (const candidate of set.split(',')) resources.add(candidate.trim().split(/\s+/)[0]);
+  }
   for (const [, url] of template.matchAll(/\b(?:href|src)="(\/(?:assets|public|recursos|imagenes)\/[^"<]+)"/g)) {
     resources.add(url);
   }

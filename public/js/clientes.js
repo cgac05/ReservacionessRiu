@@ -7,16 +7,24 @@
   async function reload() {
     const current = ++loadRequest;
     const query = new URLSearchParams({ q: search.elements.q.value.trim() });
+    const fact = document.querySelector('.facts span');
+    const hint = document.getElementById('ayuda-clientes');
+    fact.textContent = '…';
+    hint.textContent = '';
     pintarCargando(table, 4);
     let clients;
     try {
       clients = await api('GET', root + '?' + query);
     } catch (error) {
       if (current !== loadRequest) return;
+      fact.textContent = '—';
       pintarError(table, 4, reload);
       throw error;
     }
     if (current !== loadRequest) return;
+    const count = clients.length + (clients.length === 1 ? ' cliente' : ' clientes');
+    fact.textContent = count + (clients.length === 1 ? ' encontrado' : ' encontrados');
+    hint.textContent = count + '. Busca por nombre, apellido o correo.';
     pintarTabla(table, clients.map((client) => pieza('article', 'contact',
       pieza('span', 'portrait', (client.nombre[0] + client.apellido[0]).toUpperCase()),
       pieza('strong', '', client.nombre + ' ' + client.apellido), pieza('span', '', client.email),

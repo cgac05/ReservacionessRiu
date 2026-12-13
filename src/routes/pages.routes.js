@@ -23,8 +23,9 @@ function tiposActivos() {
 
 // GET /: redirige al listado de reservaciones.
 router.get('/', (req, res) => {
-  res.redirect('/reservaciones');
+  res.redirect('/inicio');
 });
+router.get('/inicio', (req, res) => res.render('layouts/main', { title: 'Inicio', page: '../pages/inicio' }));
 
 // GET /reservaciones: pantalla del listado de reservaciones con sus filtros.
 router.get('/reservaciones', async (req, res, next) => {

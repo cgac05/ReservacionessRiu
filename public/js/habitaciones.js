@@ -6,6 +6,11 @@
   const roomForm = document.getElementById('habitacion-form');
   const roomModal = document.getElementById('editar-habitacion');
 
+  const facts = document.querySelectorAll('.facts span');
+  document.getElementById('alta-habitacion').addEventListener('show.bs.modal', event => {
+    roomForm.elements.piso.value = event.relatedTarget?.dataset.floor ?? '';
+  });
+
   function fillTypes(select, types) {
     const selected = select.value;
     select.replaceChildren(new Option('Selecciona', ''));
@@ -14,6 +19,7 @@
   }
 
   async function reload() {
+    facts.forEach(el => el.textContent = '…');
     pintarCargando(typesBody, 5);
     pintarCargando(roomsBody, 5);
     const results = await Promise.allSettled([loadTypes(), loadRooms()]);
@@ -23,9 +29,12 @@
 
   async function loadTypes() {
     const types = await api('GET', typesPath + '?todos=1').catch(error => {
+      facts[0].textContent = '—';
       pintarError(typesBody, 5, reload);
       throw error;
     });
+    const active = types.filter(type => type.activo).length;
+    facts[0].textContent = active + (active === 1 ? ' tipo activo' : ' tipos activos');
     fillTypes(roomForm.elements.tipo_id, types);
     fillTypes(roomModal.querySelector('select[name=tipo_id]'), types);
     pintarTabla(typesBody, types.map(type =>
@@ -39,9 +48,12 @@
 
   async function loadRooms() {
     const rooms = await api('GET', roomsPath).catch(error => {
+      facts[1].textContent = facts[2].textContent = '—';
       pintarError(roomsBody, 5, reload);
       throw error;
     });
+    facts[1].textContent = rooms.length + (rooms.length === 1 ? ' habitación' : ' habitaciones');
+    facts[2].textContent = rooms.filter(room => room.estado === 'Mantenimiento').length + ' en mantenimiento';
     const floors = new Map();
     for (const room of rooms) {
       if (!floors.has(room.piso)) floors.set(room.piso, pieza('div', 'tiles'));
@@ -52,6 +64,11 @@
       edit.replaceChildren(pieza('b', 'amount', room.numero), pieza('span', '', type));
       const remove = botonAccion('Eliminar', 'danger', 'delete', room._id);
       floors.get(room.piso).append(pieza('div', 'room', edit, menuAcciones(remove)));
+    }
+    for (const [floor, tiles] of floors) {
+      const add = pieza('button', 'tile add-room', icono('plus'), 'Agregar habitación en el piso ' + floor);
+      Object.assign(add.dataset, { bsToggle: 'modal', bsTarget: '#alta-habitacion', floor });
+      tiles.append(add);
     }
     const blocks = [...floors].sort(([a], [b]) => a - b).map(([floor, tiles]) =>
       pieza('section', 'floor', pieza('h3', '', 'Piso ' + floor), tiles));

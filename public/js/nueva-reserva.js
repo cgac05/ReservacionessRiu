@@ -25,6 +25,8 @@
     const nights = (end.valueAsNumber - start.valueAsNumber) / 86400000;
     const rooms = [...list.querySelectorAll(':checked')];
     const steps = document.querySelectorAll('.steps-guide a');
+    const step = !clientId.value ? 1 : rooms.length ? 3 : 2;
+    document.querySelector('.facts span').textContent = 'Paso ' + step + ' de 3';
     steps[0].classList.toggle('done', !!clientId.value);
     steps[1].classList.toggle('done', !!rooms.length);
     steps[2].classList.toggle('current', !!clientId.value && !!rooms.length);

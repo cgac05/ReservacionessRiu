@@ -73,6 +73,8 @@
     const current = ++latestRequest;
     const query = new URLSearchParams(new FormData(filters));
     query.set('pagina', requestedPage);
+    const facts = document.querySelectorAll('.facts span');
+    facts.forEach(el => el.textContent = '…');
     pintarCargando(table, 6);
     previous.hidden = next.hidden = true;
     pageInfo.textContent = 'Cargando…';
@@ -81,6 +83,7 @@
       result = await api('GET', root + '?' + query);
     } catch (error) {
       if (current !== latestRequest) return;
+      facts.forEach(el => el.textContent = '—');
       pageInfo.textContent = 'Error de carga';
       pintarError(table, 6, () => load(requestedPage));
       throw error;
@@ -88,6 +91,11 @@
     if (current !== latestRequest) return;
     if (requestedPage > result.paginas) return load(result.paginas);
     page = result.pagina;
+    const scope = result.total > result.rows.length ? ' en esta página' : '';
+    const pending = result.rows.filter(row => row.estado === 'Pendiente').length;
+    facts[0].textContent = result.total + ' en total';
+    facts[1].textContent = result.rows.filter(row => Number(row.saldo) > 0).length + ' con saldo' + scope;
+    facts[2].textContent = pending + (pending === 1 ? ' pendiente' : ' pendientes') + scope;
     pintarTabla(table, result.rows.map((row) => [
       pieza('div', '', pieza('strong', '', row.cliente), idCorto(row._id)),
       estancia(row.entrada, row.salida, row.noches),

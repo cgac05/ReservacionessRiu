@@ -1,0 +1,33 @@
+<div class="welcome">
+  <div>
+    <h1 id="saludo">Hola, Christian</h1>
+    <p id="fecha-local"></p>
+    <a class="btn btn-lg mango" href="/reservaciones/nueva"><i class="ti ti-plus me-2" aria-hidden="true"></i>Nueva reservación</a>
+    <h2>Hoy en recepción</h2>
+    <ul class="today" aria-live="polite">
+      <li></li><li></li><li></li>
+    </ul>
+  </div>
+  <%- include('../partials/fotos/alberca-atardecer') %>
+</div>
+<div class="home-links">
+  <section>
+    <h2>Próximas llegadas</h2>
+    <div id="llegadas" aria-live="polite"></div>
+    <a href="/reservaciones">Ver todas las reservaciones</a>
+  </section>
+  <section>
+    <h2>Ir a</h2>
+    <% for (const [url, icon, label, detail] of [
+      ['reservaciones','calendar-event','Reservaciones','Consulta estancias, cobros y cancelaciones.'],
+      ['habitaciones','bed','Habitaciones','Revisa tarifas y habitaciones por piso.'],
+      ['clientes','users','Clientes','Busca y actualiza datos de contacto.']
+    ]) { %>
+      <a class="shortcut" href="/<%= url %>">
+        <i class="ti ti-<%= icon %>" aria-hidden="true"></i>
+        <span><strong><%= label %></strong><small><%= detail %></small></span>
+        <% if (url === 'habitaciones') { %><%- include('../partials/fotos/habitacion-vigas') %><% } %>
+      </a>
+    <% } %>
+  </section>
+</div>

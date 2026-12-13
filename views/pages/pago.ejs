@@ -6,7 +6,7 @@
     <%- include('../partials/resumen') %>
   </section>
   <div class="card p-4">
-    <% if (!['Pendiente', 'Confirmada'].includes(reservation.estado)) { %>
+    <% if (Number(reservation.saldo.toString()) > 0 && !['Pendiente', 'Confirmada'].includes(reservation.estado)) { %>
       <div class="alert alert-warning">Esta reservación no acepta pagos en su estado actual.</div>
     <% } else { %>
     <form class="row g-3 align-items-end mb-3" method="post" id="pago-form" <%= Number(reservation.saldo.toString()) <= 0 ? 'hidden' : '' %>>
@@ -23,7 +23,10 @@
       <div class="col-12"><label class="form-label" for="pago-referencia">Referencia (opcional)</label><input id="pago-referencia" maxlength="50" class="form-control" name="referencia"></div>
       <button class="col-auto ms-2 btn btn-primary" type="submit">Registrar abono</button>
     </form>
-    <p id="pago-sin-saldo" <%= Number(reservation.saldo.toString()) > 0 ? 'hidden' : '' %>>No hay saldo pendiente.</p>
+    <div id="pago-sin-saldo" <%= Number(reservation.saldo.toString()) > 0 ? 'hidden' : '' %>>
+      <h2>Estancia pagada</h2>
+      <a href="/reservaciones/<%= reservation._id %>/ticket">Ver ticket</a>
+    </div>
     <% } %>
   </div>
   <section class="history">

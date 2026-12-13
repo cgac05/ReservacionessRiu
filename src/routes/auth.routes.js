@@ -17,7 +17,7 @@ const vistaLogin = { title: 'Iniciar sesión', page: '../pages/login', showNavig
 
 // GET /login: muestra el formulario de inicio de sesión (si ya hay sesión, redirige a reservaciones).
 router.get('/login', (req, res) => {
-  if (req.session?.authenticated) return res.redirect('/reservaciones');
+  if (req.session?.authenticated) return res.redirect('/inicio');
   res.render('layouts/main', { ...vistaLogin, error: false });
 });
 
@@ -33,7 +33,7 @@ router.post('/auth/login', (req, res, next) => {
     req.session.authenticated = true;
     req.session.save((errorGuardar) => {
       if (errorGuardar) return next(errorGuardar);
-      res.redirect('/reservaciones');
+      res.redirect('/inicio');
     });
   });
 });

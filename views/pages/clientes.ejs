@@ -4,5 +4,6 @@
   <button class="btn btn-link" type="reset">Limpiar</button>
 </form>
 <div id="clientes-lista" class="card"></div>
+<p class="context mt-3" id="ayuda-clientes"></p>
 <%- include('../partials/edit-modal', { id: 'alta-cliente', createId: 'cliente-form', title: 'Agregar cliente', fields: include('../partials/client-fields', { edit: false, idp: 'client-new' }) }) %>
 <%- include('../partials/edit-modal', { id: 'editar-cliente', title: 'Editar cliente', fields: include('../partials/client-fields', { edit: true, idp: 'client-edit' }) }) %>
