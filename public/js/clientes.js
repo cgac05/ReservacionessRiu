@@ -17,11 +17,12 @@
       throw error;
     }
     if (current !== loadRequest) return;
-    pintarTabla(table, clients.map((client) => [
-      client.nombre + ' ' + client.apellido, client.email,
-      client.telefono ? '+' + (client.codigo_pais || '52') + ' ' + formatPhoneInput(client.telefono) : '',
+    pintarTabla(table, clients.map((client) => pieza('article', 'contact',
+      pieza('span', 'portrait', (client.nombre[0] + client.apellido[0]).toUpperCase()),
+      pieza('strong', '', client.nombre + ' ' + client.apellido), pieza('span', '', client.email),
+      pieza('span', '', client.telefono ? '+' + (client.codigo_pais || '52') + ' ' + formatPhoneInput(client.telefono) : ''),
       accionesCrud(client._id)
-    ]), 4, 'No se encontraron clientes.');
+    )), 4, 'No encontramos clientes. Prueba otro nombre o agrega un cliente.');
   }
 
   configurarCrud({

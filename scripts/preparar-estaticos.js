@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, '..');
 const publicDir = path.join(root, 'public');
 const viewsDir = path.join(root, 'views');
 const copies = [
+  ['public/img', 'public/img'],
   ['public/vendor', 'public/vendor'],
   ['vistas/imagenes', 'imagenes'],
   ['public/app.css', 'public/app.css'],
@@ -33,6 +34,12 @@ for (const name of readdirSync(viewsDir, { recursive: true })) {
   for (const [, url] of template.matchAll(/\b(?:href|src)="(\/(?:assets|public|recursos|imagenes)\/[^"<]+)"/g)) {
     resources.add(url);
   }
+}
+
+const css = readFileSync(path.join(publicDir, 'public/app.css'), 'utf8');
+for (const [, url] of css.matchAll(/url\(['"]?([^'")]+)/g)) {
+  if (!url.startsWith('/public/')) throw Error('URL inesperada: ' + url);
+  resources.add(url);
 }
 
 for (const url of resources) {

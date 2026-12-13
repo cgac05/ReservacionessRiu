@@ -1,5 +1,10 @@
-<div class="row gx-3 gy-4">
-  <div class="col-lg-4">
+<nav class="steps-guide" aria-label="Pasos">
+  <a href="#guest-card">1 Huésped</a>
+  <a href="#dates">2 Fechas y habitaciones</a>
+  <a href="#abono">3 Abono y confirmación</a>
+</nav>
+<div class="booking">
+  <div class="guest">
     <div class="card" id="guest-card">
       <div class="card-header bg-secondary-lt gap-3" id="guest-card-header">
         <span class="avatar rounded-circle bg-primary text-white" id="guest-avatar" aria-hidden="true">?</span>
@@ -35,19 +40,20 @@
       </div>
     </div>
   </div>
-  <div class="col-lg-8">
-    <form method="post" id="reservation-form" class="card">
-      <div class="card-header flex-wrap gap-2"><h2 class="card-title me-auto">Datos de la reservación</h2><span class="badge bg-blue-lt" id="estado-nueva-reserva" aria-live="polite">Pendiente</span></div><div class="card-body">
+
+    <form method="post" id="reservation-form">
+      <section class="card" id="dates">
+      <div class="card-header flex-wrap gap-2"><h2 class="card-title me-auto">Fechas y habitaciones</h2><span class="badge bg-blue-lt" id="estado-nueva-reserva" aria-live="polite">Pendiente</span></div><div class="card-body">
         <input type="hidden" name="cliente_id" id="cliente_id">
         <div id="reservation-validation-message" class="alert alert-warning" role="alert" aria-live="assertive" hidden></div>
         <p id="selected-guest-message" class="form-hint">Busca y selecciona un huésped en la ficha para continuar.</p>
         <div class="row"><div class="col-sm-6 mb-3"><label class="form-label" for="fecha_entrada">Fecha de entrada</label><input class="form-control" type="date" required min="<%= today %>" name="fecha_entrada" id="fecha_entrada"></div>
         <div class="col-sm-6 mb-3"><label class="form-label" for="fecha_salida">Fecha de salida</label><input class="form-control" type="date" required name="fecha_salida" id="fecha_salida"></div></div>
-        <div class="mb-3"><label class="form-label" for="tipo_id">Tipo de habitación (opcional)</label><select class="form-select mb-2" id="tipo_id"><option value="">Cualquier tipo</option><% types.forEach((type) => { %><option value="<%= type._id %>"><%= type.nombre %></option><% }) %></select></div>
+        <div class="mb-3"><label class="form-label" for="tipo_id">Tipo de habitación (opcional)</label><select class="form-select mb-2" id="tipo_id"><option value="">Cualquier tipo</option><% types.forEach((type) => { %><option data-price="<%= type.precio_por_noche %>" value="<%= type._id %>"><%= type.nombre %></option><% }) %></select></div>
         <button class="btn btn-outline-primary" type="button" id="check-availability">Consultar disponibilidad</button>
         <div id="availability-message" class="mt-2" aria-live="polite"></div>
-        <fieldset class="mb-3"><legend class="form-label mt-3">Habitaciones disponibles (máximo 10)</legend><div class="form-selectgroup" id="available-rooms">Consulta las fechas para mostrar habitaciones.</div></fieldset>
-        <div class="border rounded p-3 mb-3">
+        <fieldset class="mb-3"><legend class="form-label mt-3">Habitaciones disponibles (máximo 10)</legend><div class="tiles" id="available-rooms">Consulta las fechas para mostrar habitaciones.</div></fieldset>
+        <div id="abono">
           <label class="form-check"><input class="form-check-input" type="checkbox" id="enable-initial-payment" name="iniciar_pago" value="si"> Registrar un abono inicial</label>
           <div id="initial-payment-fields" class="row" hidden>
             <div class="col-sm-4 mb-3"><label class="form-label" for="monto_inicial">Monto</label><input id="monto_inicial" class="form-control" type="number" name="monto_inicial" min="0.01" max="99999999.99" step="0.01" disabled></div>
@@ -56,9 +62,12 @@
           </div>
           <p class="form-hint">El abono se registra sin realizar un cobro externo.</p>
         </div>
+      </div></section>
+      <aside class="card summary">
+        <h2>Resumen</h2>
+        <div id="estimate" aria-live="polite"></div>
         <button class="btn btn-primary" type="submit">Registrar reservación</button>
         <a class="btn btn-link" href="/reservaciones">Volver</a>
-      </div>
+      </aside>
     </form>
-  </div>
 </div>

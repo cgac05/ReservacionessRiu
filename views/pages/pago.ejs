@@ -1,25 +1,38 @@
-<div class="card mb-4" id="pago-reserva" data-id="<%= reservation._id %>">
-  <div class="card-header"><h2 class="card-title">Reservación <%= reservation._id %></h2></div>
-  <div class="card-body">
+<div class="cash" id="pago-reserva" data-id="<%= reservation._id %>">
+  <section class="account">
+    <h2>Saldo de la estancia</h2>
+    <p class="context">Reservación <%= reservation._id %></p>
+    <progress id="paid" aria-label="Importe pagado" max="<%= Number(reservation.total) || 1 %>" value="<%= reservation.pagado %>"></progress>
     <%- include('../partials/resumen') %>
+  </section>
+  <div class="card p-4">
     <% if (!['Pendiente', 'Confirmada'].includes(reservation.estado)) { %>
       <div class="alert alert-warning">Esta reservación no acepta pagos en su estado actual.</div>
     <% } else { %>
     <form class="row g-3 align-items-end mb-3" method="post" id="pago-form" <%= Number(reservation.saldo.toString()) <= 0 ? 'hidden' : '' %>>
-      <div class="col-12 col-sm-6 col-xl-4"><label class="form-label" for="pago-monto">Monto</label><input id="pago-monto" required min="0.01" max="<%= reservation.saldo.toString() %>" step="0.01" type="number" class="form-control" name="monto"></div>
-      <div class="col-12 col-sm-6 col-xl-4"><label class="form-label" for="pago-metodo_pago">Método</label><select id="pago-metodo_pago" required class="form-select" name="metodo_pago"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div>
-      <div class="col-12 col-sm-6 col-xl-4"><label class="form-label" for="pago-referencia">Referencia (opcional)</label><input id="pago-referencia" maxlength="50" class="form-control" name="referencia"></div>
+      <div class="col-12"><label class="form-label" for="pago-monto">Monto</label><div class="input-group"><span class="input-group-text amount">$</span><input id="pago-monto" required min="0.01" max="<%= reservation.saldo.toString() %>" step="0.01" type="number" class="form-control" name="monto"></div></div>
+      <fieldset class="col-12"><legend class="form-label">Método</legend>
+        <div class="methods">
+          <% ['Efectivo','Tarjeta','Transferencia'].forEach((method,i) => { %>
+            <label><input id="<%= i ? 'method-'+i : 'pago-metodo_pago' %>" type="radio" required name="metodo_pago" value="<%= method %>" <%= i ? '' : 'checked' %>>
+              <i aria-hidden="true" class="ti ti-<%= ['cash','credit-card','arrows-exchange'][i] %>"></i><%= method %>
+            </label>
+          <% }) %>
+        </div>
+      </fieldset>
+      <div class="col-12"><label class="form-label" for="pago-referencia">Referencia (opcional)</label><input id="pago-referencia" maxlength="50" class="form-control" name="referencia"></div>
       <button class="col-auto ms-2 btn btn-primary" type="submit">Registrar abono</button>
     </form>
     <p id="pago-sin-saldo" <%= Number(reservation.saldo.toString()) > 0 ? 'hidden' : '' %>>No hay saldo pendiente.</p>
     <% } %>
-    <h3 class="h4">Historial de pagos</h3>
-    <div class="table-responsive"><table class="table table-vcenter card-table">
-      <thead><tr><th>Fecha</th><th>Método</th><th>Referencia</th><th>Monto</th></tr></thead>
-      <tbody id="pago-lista">
-        <% if (!reservation.pagos.length) { %><tr><td colspan="4" class="text-center"><i class="ti ti-inbox" aria-hidden="true"></i> No hay pagos registrados.</td></tr><% } %>
-        <% reservation.pagos.forEach((payment) => { %><tr><td><%= payment.fecha_pago.toISOString().slice(0, 10) %></td><td><%= payment.metodo_pago %></td><td><%= payment.referencia || '—' %></td><td>$<%= payment.monto.toString() %></td></tr><% }) %>
-      </tbody>
-    </table></div>
   </div>
+  <section class="history">
+    <h2>Historial de pagos</h2>
+    <ol id="pago-lista">
+      <% if (!reservation.pagos.length) { %><li>No hay abonos. Registra el primero cuando recibas el pago.</li><% } %>
+      <% [...reservation.pagos].sort((a,b) => a.fecha_pago - b.fecha_pago).forEach(payment => { %>
+        <li><time><%= payment.fecha_pago.toISOString().slice(0,10) %></time><span><%= payment.metodo_pago %></span><span><%= payment.referencia || '—' %></span><strong>$<%= payment.monto %></strong></li>
+      <% }) %>
+    </ol>
+  </section>
 </div>

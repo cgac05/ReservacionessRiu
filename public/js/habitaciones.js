@@ -28,10 +28,13 @@
     });
     fillTypes(roomForm.elements.tipo_id, types);
     fillTypes(roomModal.querySelector('select[name=tipo_id]'), types);
-    pintarTabla(typesBody, types.map((type) => [
-      type.nombre, type.capacidad, '$' + type.precio_por_noche,
-      type.activo ? 'Activo' : 'Inactivo', accionesCrud(type._id)
-    ]), 5, 'No hay tipos de habitación.');
+    pintarTabla(typesBody, types.map(type =>
+      pieza('article', 'rate card',
+        pieza('strong', '', type.nombre),
+        pieza('span', 'context', icono('users'), ' ' + type.capacidad + ' personas', type.activo ? '' : ' (inactivo)'),
+        pieza('b', 'amount', '$' + type.precio_por_noche),
+        accionesCrud(type._id))
+    ), 5, 'Agrega un tipo para definir las tarifas.');
   }
 
   async function loadRooms() {
@@ -39,10 +42,20 @@
       pintarError(roomsBody, 5, reload);
       throw error;
     });
-    pintarTabla(roomsBody, rooms.map((room) => [
-      room.numero, room.piso, room.tipo?.tipo_id?.nombre || room.tipo?.nombre,
-      room.estado, accionesCrud(room._id)
-    ]), 5, 'No hay habitaciones.');
+    const floors = new Map();
+    for (const room of rooms) {
+      if (!floors.has(room.piso)) floors.set(room.piso, pieza('div', 'tiles'));
+      const edit = botonAccion('Editar habitación ' + room.numero, 'primary', 'edit', room._id);
+      edit.className = 'tile ' + room.estado;
+      const type = room.tipo?.tipo_id?.nombre || room.tipo?.nombre || '';
+      edit.setAttribute('aria-label', [edit.title, type, room.estado].join(', '));
+      edit.replaceChildren(pieza('b', 'amount', room.numero), pieza('span', '', type));
+      const remove = botonAccion('Eliminar', 'danger', 'delete', room._id);
+      floors.get(room.piso).append(pieza('div', 'room', edit, menuAcciones(remove)));
+    }
+    const blocks = [...floors].sort(([a], [b]) => a - b).map(([floor, tiles]) =>
+      pieza('section', 'floor', pieza('h3', '', 'Piso ' + floor), tiles));
+    pintarTabla(roomsBody, blocks, 5, 'Agrega habitaciones para ver el mapa por piso.');
   }
 
   configurarCrud({

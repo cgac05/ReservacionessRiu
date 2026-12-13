@@ -1,27 +1,20 @@
-<div class="card mb-4">
-  <div class="card-header"><h2 class="card-title">Filtros</h2></div>
-  <div class="card-body">
-    <form id="filtros-reservaciones" class="row g-3" data-page="<%= pagina %>">
-      <fieldset class="col-12"><legend class="form-label">Estados</legend>
-        <% allowedStates.forEach((state) => { %><label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="estado" value="<%= state %>" <%= selectedStates.includes(state) ? 'checked' : '' %>> <%= state %></label><% }) %>
-        <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="conSaldo" value="1" <%= query.conSaldo === '1' ? 'checked' : '' %>> Con saldo</label>
+<form id="filtros-reservaciones" class="tools" data-page="<%= pagina %>">
+      <fieldset class="col-12"><legend class="visually-hidden">Estados</legend>
+        <% allowedStates.forEach((state) => { %><label class="pill <%= state %>"><input type="checkbox" name="estado" value="<%= state %>" <%= selectedStates.includes(state) ? 'checked' : '' %>> <%= state %></label><% }) %>
+        <label class="pill"><input type="checkbox" name="conSaldo" value="1" <%= query.conSaldo === '1' ? 'checked' : '' %>> Con saldo</label>
       </fieldset>
         <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-fecha-desde">Entrada desde</label><input id="filter-fecha-desde" type="date" class="form-control" name="desde" value="<%= query.desde || '' %>"></div>
         <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-fecha-hasta">Salida hasta</label><input id="filter-fecha-hasta" type="date" class="form-control" name="hasta" value="<%= query.hasta || '' %>"></div>
         <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-tipo">Tipo</label><select id="filter-tipo" class="form-select" name="tipo"><option value="">Todos</option><% types.forEach((type) => { %><option value="<%= type.nombre %>" <%= query.tipo === type.nombre ? 'selected' : '' %>><%= type.nombre %></option><% }) %></select></div>
         <div class="col-sm-6 col-lg-3"><label class="form-label" for="filter-numero">ID de reservación</label><input id="filter-numero" type="search" class="form-control" name="id" pattern="[0-9a-fA-F]{24}" maxlength="24" value="<%= query.id || '' %>"></div>
       <div class="col-12 btn-list">
-        <button class="btn btn-primary" type="submit">Actualizar búsqueda</button>
-        <button class="btn btn-outline-secondary" type="button" id="limpiar-filtros">Limpiar filtros</button>
+        <button class="btn btn-primary" type="submit">Buscar</button>
+        <button class="btn btn-outline-secondary" type="button" id="limpiar-filtros">Limpiar</button>
       </div>
     </form>
-  </div>
-</div>
-<div class="card mb-4">
-  <div class="card-header"><h2 class="card-title">Reservaciones</h2></div>
-  <div class="table-responsive"><table class="table reservas table-vcenter card-table">
-    <thead><tr><th>ID</th><th>Cliente</th><th>Estancia</th><th>Habitaciones</th><th>Estado</th><th>Total</th><th>Saldo</th><th>Acciones</th></tr></thead>
-    <tbody id="reservaciones-lista"><tr><td colspan="8">Cargando reservaciones…</td></tr></tbody>
+<div class="card board"><div><table class="table reservas table-vcenter ">
+    <thead><tr><th>Cliente</th><th>Estancia</th><th>Habitaciones</th><th>Estado</th><th>Saldo</th><th>Acciones</th></tr></thead>
+    <tbody id="reservaciones-lista"><tr><td colspan="6">Cargando reservaciones…</td></tr></tbody>
   </table></div>
   <div class="card-footer"><nav class="d-flex justify-content-between align-items-center gap-2" aria-label="Paginación">
     <button type="button" class="btn btn-outline-secondary btn-sm" id="pagina-anterior" hidden>Anterior</button>
@@ -39,12 +32,13 @@
       </div>
       <div class="modal-body">
         <p id="cancelacion-cliente"></p>
-        <p>Penalización: <strong id="cancelacion-penalizacion"></strong> · Reembolso: <strong id="cancelacion-reembolso"></strong></p>
+        <progress id="split-preview" class="split" aria-label="Porcentaje de penalización" max="100"></progress>
+        <p>Penalización: <strong id="cancelacion-penalizacion"></strong><br>Reembolso: <strong id="cancelacion-reembolso"></strong></p>
         <p>La cancelación libera las habitaciones y se registra en el historial.</p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
-        <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
+        <button type="submit" class="btn btn-danger">Cancelar reservación</button>
       </div>
     </form>
   </div></div>

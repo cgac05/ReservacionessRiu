@@ -1,3 +1,8 @@
+<div class="steps-guide" id="cycle">
+  <% for (const state of ['Pendiente','Confirmada','Finalizada']) { %>
+    <span><%= state %></span>
+  <% } %>
+</div>
 <div class="card mb-4">
   <div class="card-header"><h2 class="card-title">Reservación <%= reservation._id %></h2></div>
   <div class="card-body">
@@ -10,7 +15,7 @@
         <% if (reservation.estado === 'Pendiente' && Number(reservation.pagado.toString()) > 0) { %><option>Confirmada</option><% } %>
         <% if (reservation.estado === 'Confirmada') { %><option>Finalizada</option><% } %>
       </select></div>
-      <p class="alert alert-info">La tarifa por noche se conserva. El total se recalcula con las fechas y debe cubrir lo pagado.</p>
+      <div id="preview"></div><p class="alert alert-info">La tarifa por noche se conserva. El total se recalcula con las fechas y debe cubrir lo pagado.</p>
       <% if (['Pendiente', 'Confirmada'].includes(reservation.estado)) { %><button class="col-auto ms-2 btn btn-primary" type="submit">Guardar cambios</button><% } %>
       <a class="btn col-auto ms-2 btn-outline-secondary" href="/reservaciones">Volver</a>
     </form>

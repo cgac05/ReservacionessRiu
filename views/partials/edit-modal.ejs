@@ -1,6 +1,6 @@
 <div class="modal fade" id="<%= id %>" tabindex="-1" role="dialog" aria-labelledby="<%= id %>-title">
   <div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content">
-    <form method="post">
+    <form <% if (locals.createId) { %>id="<%= createId %>"<% } %> method="post">
       <div class="modal-header">
         <h4 class="modal-title" id="<%= id %>-title"><%= title %></h4>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -8,7 +8,7 @@
       <div class="modal-body"><div class="row g-3"><%- fields %></div></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
-        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        <button type="submit" class="btn btn-primary"><%= locals.createId ? title : 'Guardar cambios' %></button>
       </div>
     </form>
   </div></div>

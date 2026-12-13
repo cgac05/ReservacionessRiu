@@ -157,8 +157,29 @@ function manejarFormulario(form, submit) {
   });
 }
 
+function pieza(tag, clase, ...contenido) {
+  const node = document.createElement(tag);
+  node.className = clase;
+  node.append(...contenido);
+  return node;
+}
+
+function menuAcciones(...items) {
+  const toggle = pieza('button', 'btn btn-icon', icono('dots'));
+  toggle.type = 'button';
+  toggle.dataset.bsToggle = 'dropdown';
+  toggle.setAttribute('aria-label', 'Más acciones');
+  toggle.setAttribute('aria-expanded', 'false');
+  for (const item of items) {
+    item.className = 'dropdown-item gap-2' + (['delete','cancel'].includes(item.dataset.action) ? ' destructive' : '');
+    item.append(item.title);
+  }
+  return pieza('div', 'dropdown', toggle, pieza('div', 'dropdown-menu dropdown-menu-end', ...items));
+}
+
 function pintarCargando(tbody, columns) {
   tbody.setAttribute('aria-busy', 'true');
+  if (!tbody.insertRow) { tbody.textContent = 'Cargando…'; return; }
   tbody.replaceChildren();
   for (let i = 0; i < 3; i++) {
     const row = tbody.insertRow();
@@ -172,7 +193,7 @@ function pintarCargando(tbody, columns) {
 
 function pintarError(tbody, columns, retry) {
   pintarTabla(tbody, [], columns, 'No se pudieron cargar los datos.');
-  const cell = tbody.rows[0].cells[0];
+  const cell = tbody.rows ? tbody.rows[0].cells[0] : tbody.firstElementChild;
   cell.firstElementChild.replaceWith(icono('alert-circle'));
   const button = document.createElement('button');
   button.type = 'button';
@@ -185,6 +206,11 @@ function pintarError(tbody, columns, retry) {
 function pintarTabla(tbody, rows, columns, empty) {
   tbody.setAttribute('aria-busy', 'false');
   tbody.replaceChildren();
+  if (!tbody.insertRow) {
+    if (rows.length) tbody.append(...rows);
+    else tbody.append(pieza('div', 'p-3', icono('inbox'), ' ' + empty));
+    return;
+  }
   if (!rows.length) {
     const cell = tbody.insertRow().insertCell();
     cell.colSpan = columns;
@@ -215,10 +241,7 @@ function botonAccion(label, style, action, id) {
 }
 
 function accionesCrud(id) {
-  const group = document.createElement('div');
-  group.className = 'btn-group';
-  group.append(botonAccion('Editar', 'primary', 'edit', id), botonAccion('Eliminar', 'danger', 'delete', id));
-  return group;
+  return menuAcciones(botonAccion('Editar', 'primary', 'edit', id), botonAccion('Eliminar', 'danger', 'delete', id));
 }
 
 function configurarCrud({ root, createForm, modal, table, reload, fill, payload = (values) => values }) {
@@ -227,6 +250,8 @@ function configurarCrud({ root, createForm, modal, table, reload, fill, payload 
   manejarFormulario(createForm, async (values) => {
     await api('POST', root, payload(values));
     createForm.reset();
+    const dialog = createForm.closest('.modal');
+    if (dialog) bs.Modal.getOrCreateInstance(dialog).hide();
     await reload();
     await notificarExito('Registro agregado.');
   });
@@ -248,7 +273,7 @@ function configurarCrud({ root, createForm, modal, table, reload, fill, payload 
         editingId = button.dataset.id;
         editForm.reset();
         fill(editForm, item);
-        modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
+        modal.addEventListener('hidden.bs.modal', () => (button.closest('.dropdown')?.querySelector('[data-bs-toggle]') || button).focus(), { once: true });
         bs.Modal.getOrCreateInstance(modal).show();
       } else if (await confirmarEliminacion()) {
         await api('DELETE', url);
@@ -259,7 +284,7 @@ function configurarCrud({ root, createForm, modal, table, reload, fill, payload 
       await notificarError(error);
     } finally {
       button.disabled = false;
-      if (button.dataset.action === 'delete') button.focus();
+      if (button.dataset.action === 'delete') (button.closest('.dropdown')?.querySelector('[data-bs-toggle]') || button).focus();
     }
   });
 }
@@ -281,3 +306,12 @@ document.addEventListener('input', ({ target }) => {
   }
   target.setSelectionRange(cursor, cursor);
 });
+
+function estancia(start, end, nights) {
+  const bar = pieza('progress', 'stay');
+  bar.max = 14;
+  bar.value = nights;
+  bar.setAttribute('aria-label', 'Duración en noches');
+  return pieza('div', 'duration', pieza('div', 'd-flex justify-content-between gap-2', pieza('span', '', start), pieza('span', '', end)),
+    bar, nights + (Number(nights) === 1 ? ' noche' : ' noches'));
+}

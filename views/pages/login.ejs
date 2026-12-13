@@ -1,7 +1,10 @@
-<div class="text-center mb-4 h1"><i class="ti ti-building-skyscraper text-primary" aria-hidden="true"></i> Reservaciones Riu</div>
-<div class="card card-md">
-  <div class="card-body">
-      <h1 class="card-title text-center mb-4">Iniciar sesión</h1>
+<div class="login">
+  <section class="sea">
+    <div class="keycard"><div class="brand">Reservaciones <b>Riu</b></div><div class="chip"></div><span>Recepción</span></div>
+    <p>Acceso para el personal de recepción</p>
+  </section>
+  <div class="signin">
+      <h1>Inicia sesión</h1>
       <% if (locals.error) { %>
       <div class="alert alert-danger" role="alert" tabindex="-1" id="login-error">
         <i class="ti ti-alert-circle" aria-hidden="true"></i> Usuario o contraseña incorrectos.
@@ -30,7 +33,7 @@
         </div>
 
         <button type="submit" class="btn btn-primary w-100 gap-2" id="login-enviar">
-          <i class="ti ti-login" aria-hidden="true"></i> <span>Iniciar sesión</span>
+          <i class="ti ti-login" aria-hidden="true"></i> <span>Entrar</span>
         </button>
       </form>
   </div>

@@ -29,12 +29,10 @@ const nav = locals.showNavigation !== false && screen !== 'login';
 %>
 <div class="page<%= nav ? '' : ' page-center' %>">
   <% if (nav) { %>
-  <aside class="navbar navbar-vertical navbar-expand-lg d-print-none" data-bs-theme="dark">
-    <div class="container-fluid">
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menú principal"><span class="navbar-toggler-icon"></span></button>
-      <a class="navbar-brand gap-2" href="/reservaciones"><i class="ti ti-building-skyscraper" aria-hidden="true"></i> Reservaciones Riu</a>
-      <nav class="collapse navbar-collapse" id="menu" aria-label="Principal">
-        <ul class="navbar-nav pt-lg-4">
+  <aside id="menu" class="offcanvas-lg offcanvas-start rail d-print-none" tabindex="-1" aria-label="Menú principal">
+    <a class="brand" href="/reservaciones">Reservaciones <b>Riu</b></a>
+    <button class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#menu" aria-label="Cerrar menú"></button>
+    <nav aria-label="Principal"><ul class="navbar-nav">
           <% [
             ['reservaciones','/reservaciones','calendar-event','Reservaciones'],
             ['nueva-reserva','/reservaciones/nueva','calendar-plus','Nueva reservación'],
@@ -47,11 +45,11 @@ const nav = locals.showNavigation !== false && screen !== 'login';
           <% }) %>
         </ul>
       </nav>
-    </div>
   </aside>
   <div class="page-wrapper">
     <header class="navbar d-print-none">
       <div class="container-xl justify-content-end gap-3">
+        <button class="btn btn-icon d-lg-none me-auto" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Menú principal"><i class="ti ti-menu-2"></i></button>
         <button class="btn btn-icon" type="button" id="tema" aria-label="Modo oscuro" aria-pressed="false"><i class="ti ti-moon" aria-hidden="true"></i></button>
         <div class="dropdown">
           <button class="btn btn-ghost-secondary dropdown-toggle gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -63,20 +61,32 @@ const nav = locals.showNavigation !== false && screen !== 'login';
         </div>
       </div>
     </header>
-    <div class="page-header d-print-none">
+    <% if (screen) { %><div class="page-header d-print-none">
       <div class="container-xl"><div class="row align-items-center g-3">
-        <div class="col"><div class="page-pretitle">Gestión hotelera</div><h1 class="page-title"><%= locals.title || 'Reservaciones Riu' %></h1></div>
+        <div class="col"><h1 class="page-title"><%= locals.title || 'Reservaciones Riu' %></h1>
+          <div class="context"><%= ({
+            reservaciones:'Llegadas, salidas y saldos de la recepción',
+            'nueva-reserva':'Selecciona al huésped y consulta la disponibilidad.',
+            habitaciones:'Tarifas y estado físico por piso',
+            clientes:'Directorio de huéspedes y datos de contacto',
+            pago:'Consulta el saldo y registra un abono.',
+            ticket:'Desglose de la estancia y los pagos',
+            'editar-reserva':'Actualiza las fechas o el estado de la estancia.',
+            'cancelar-reserva':'Revisa la penalización y el reembolso antes de continuar.'
+          })[view.split('/').pop()] %></div></div>
+        <% if (['clientes','habitaciones'].includes(screen)) { const item = screen === 'clientes' ? 'cliente' : 'habitacion'; %>
+          <div class="col-auto"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#alta-<%= item %>"><i class="ti ti-plus me-2"></i>Agregar <%= item === 'cliente' ? item : 'habitación' %></button></div>
+        <% } %>
         <% if (view === '../pages/reservaciones') { %>
         <div class="col-auto"><a class="btn btn-primary" href="/reservaciones/nueva"><i class="ti ti-plus me-2" aria-hidden="true"></i>Nueva reservación</a></div>
         <% } %>
       </div></div>
     </div>
-  <% } %>
-    <main class="page-body"><div class="<%= nav ? 'container-xl' : 'container-tight' %>">
+  <% } } %>
+    <main class="page-body"><div class="<%= nav ? 'container-xl' : 'access' %>">
       <%- include(view) %>
     </div></main>
   <% if (nav) { %>
-    <footer class="footer text-center d-print-none">Reservaciones Riu</footer>
   </div>
   <% } %>
 </div>

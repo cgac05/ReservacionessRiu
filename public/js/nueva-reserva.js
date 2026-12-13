@@ -21,9 +21,27 @@
   let availabilityRequest = 0;
   let searchRequest = 0;
 
+  function summarize() {
+    const nights = (end.valueAsNumber - start.valueAsNumber) / 86400000;
+    const rooms = [...list.querySelectorAll(':checked')];
+    const steps = document.querySelectorAll('.steps-guide a');
+    steps[0].classList.toggle('done', !!clientId.value);
+    steps[1].classList.toggle('done', !!rooms.length);
+    steps[2].classList.toggle('current', !!clientId.value && !!rooms.length);
+    const summary = byId('estimate');
+    summary.replaceChildren(pieza('p', '', 'Noches: ' + (nights > 0 ? nights : '—')),
+      pieza('p', '', 'Habitaciones: ' + (rooms.map(input => input.dataset.number).join(', ') || '—')));
+    if (rooms.length && nights > 0 && rooms.every(input => input.dataset.price)) {
+      const cents = rooms.reduce((sum, input) => sum + Math.round(Number(input.dataset.price) * 100), 0);
+      summary.append('Total estimado', pieza('p', 'amount', '$' + (cents * nights / 100).toFixed(2)));
+    }
+  }
+  summarize();
+
   function clearGuest() {
     searchRequest++;
     clientId.value = '';
+    summarize();
     guestDetails.hidden = true;
     guestRegistration.hidden = true;
     guestHeader.classList.remove('bg-green-lt');
@@ -38,6 +56,7 @@
   function showClient(client, count = 0, history = []) {
     const name = client.nombre + ' ' + client.apellido;
     clientId.value = client._id;
+    summarize();
     byId('guest-avatar').textContent = (client.nombre[0] + client.apellido[0]).toUpperCase();
     selectedGuest.textContent = 'Huésped seleccionado: ' + name;
     byId('guest-name').textContent = name;
@@ -54,7 +73,7 @@
       const link = document.createElement('a');
       link.href = '/reservaciones/' + encodeURIComponent(item._id) + '/ticket';
       link.textContent = item._id;
-      entry.append(link, document.createTextNode(' · ' + item.entrada + ' a ' + item.salida + ' · ' + item.estado + ' · $' + item.total));
+      entry.append(link, document.createTextNode(', ' + item.entrada + ' a ' + item.salida + ', ' + item.estado + ', $' + item.total));
       historyList.append(entry);
     }
     if (!history.length) {
@@ -122,6 +141,7 @@
       byId(field).disabled = !initial.checked;
       byId(field).required = initial.checked && field !== 'referencia_inicial';
     }
+    byId('estado-nueva-reserva').classList.toggle('confirmed', initial.checked);
     byId('estado-nueva-reserva').textContent = initial.checked ? 'Confirmada con abono inicial' : 'Pendiente';
   }
   initial.addEventListener('change', initialPaymentFields);
@@ -129,10 +149,12 @@
   for (const field of [start, end, type]) field.addEventListener('change', () => {
     availabilityRequest++;
     list.replaceChildren();
+    summarize();
     message.textContent = 'Consulta la disponibilidad con los filtros nuevos.';
   });
 
   list.addEventListener('change', () => {
+    summarize();
     const count = list.querySelectorAll(':checked').length;
     for (const input of list.querySelectorAll('input')) input.disabled = !input.checked && count >= 10;
     message.textContent = count + ' de 10 habitaciones seleccionadas.';
@@ -142,24 +164,29 @@
     if (!start.reportValidity() || !end.reportValidity()) return;
     const request = ++availabilityRequest;
     list.replaceChildren();
+    summarize();
     message.textContent = 'Consultando disponibilidad…';
     const query = new URLSearchParams({ desde: start.value, hasta: end.value });
     if (type.value) query.set('tipo_id', type.value);
     try {
       const rooms = await api('GET', '/api/disponibilidad?' + query);
       if (request !== availabilityRequest) return;
-      message.textContent = rooms.length ? rooms.length + ' habitación(es) disponible(s).' : 'No hay habitaciones disponibles.';
+      message.textContent = rooms.length ? rooms.length + (rooms.length === 1 ? ' habitación disponible.' : ' habitaciones disponibles.') : 'Prueba otras fechas o cambia el tipo de habitación.';
       for (const room of rooms) {
         const label = document.createElement('label');
-        label.className = 'form-selectgroup-item';
+        label.className = 'choice';
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.name = 'habitaciones';
         input.value = room._id;
-        input.className = 'form-selectgroup-input';
+        input.dataset.number = room.numero;
         const tile = document.createElement('span');
-        tile.className = 'form-selectgroup-label p-3';
-        tile.textContent = ' Habitación ' + room.numero + ' · ' + room.tipo.nombre;
+        const rate = [...type.options].find(option => option.value === String(room.tipo.tipo_id))?.dataset.price;
+        tile.append(pieza('b', 'amount', room.numero), room.tipo.nombre);
+        if (rate) {
+          input.dataset.price = rate;
+          tile.append(pieza('small', '', '$' + rate + ' por noche'));
+        }
         label.append(input, tile);
         list.append(label);
       }
@@ -187,6 +214,7 @@
     initialPaymentFields();
     clearGuest();
     list.replaceChildren();
+    summarize();
     await notificarExito('Reservación registrada.');
     window.location.assign('/reservaciones/' + encodeURIComponent(reservation._id) + '/ticket');
   });
