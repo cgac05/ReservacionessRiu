@@ -133,7 +133,7 @@ body .btn-danger,body .btn-danger:hover { background:#B3261E; color:white; borde
 }
 .page-center,.page-center .page-body { margin:0; padding:0; }
 .login {
-  min-height:100svh; display:grid; grid-template-columns:35% 65%; align-items:center;
+  min-height:100svh; display:grid; grid-template-columns:40% 60%; align-items:center;
   --login-velo: rgba(244,247,246,0);
   background: linear-gradient(var(--login-velo), var(--login-velo)), url("/public/img/fotos/login-fondo.jpg") center/cover no-repeat;
   background: linear-gradient(var(--login-velo), var(--login-velo)), image-set(url("/public/img/fotos/login-fondo.webp") type("image/webp"), url("/public/img/fotos/login-fondo.jpg") type("image/jpeg")) center/cover no-repeat;
@@ -142,10 +142,10 @@ body .btn-danger,body .btn-danger:hover { background:#B3261E; color:white; borde
 .sea { align-self:stretch; display:grid; place-content:center; justify-items:center; background:var(--riu-abismo); color:white; }
 .sea p { margin:56px 0 0; color:#ceebe8; }
 .keycard {
-  width:min(27vw,380px); aspect-ratio:85.6/54; border-radius:14px;
+  width:min(31vw,420px); aspect-ratio:85.6/54; border-radius:14px;
   background:url("/public/img/ola.svg") center 80%/100% 38% no-repeat,linear-gradient(135deg,#197d86,#0F5E6B 43%,#09333d);
   border:1px solid #ffffff40; transform:rotate(-6deg); position:relative;
-  font-size:min(1.85vw,26px); padding:8%;
+  font-size:min(2.1vw,28px); padding:8%;
 }
 .keycard .brand { font-size:1em; }
 .keycard span { position:absolute; bottom:8%; right:8%; font-size:.55em; }
