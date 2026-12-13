@@ -1,3 +1,4 @@
+// Carga datos de demostración. Si un registro ya existe, se conserva.
 const { createHash } = require('node:crypto');
 const { Types: { ObjectId } } = require('mongoose');
 const { readEnv } = require('../src/config/env');
@@ -12,118 +13,112 @@ const { reservationOverlapFilter, startOfToday } = require('../src/lib/fechas');
 const { DAY_MS, calculateCancellation } = require('../src/lib/cancelacion');
 const { IVA_PORCENTAJE } = require('../src/lib/impuestos');
 
-const typeData = [
+const tipos = [
   { nombre: 'Demo Riu Estándar', descripcion: 'Habitación doble de demostración', capacidad: 2, precio_por_noche: '1800.00' },
   { nombre: 'Demo Riu Familiar', descripcion: 'Habitación para cuatro personas', capacidad: 4, precio_por_noche: '2500.00' },
   { nombre: 'Demo Riu Suite', descripcion: 'Suite de demostración', capacidad: 3, precio_por_noche: '3200.00' }
 ];
-const clientNames = [
-  ['Ana', 'Ríos'], ['Luis', 'Ortega'], ['Elena', 'Mora'], ['Diego', 'Reyes']
-];
-const stays = [
-  { key: 'pendiente', estado: 'Pendiente', offset: 5, noches: 2, payment: 'none' },
-  { key: 'confirmada', estado: 'Confirmada', offset: 10, noches: 3, payment: 'partial' },
-  { key: 'finalizada', estado: 'Finalizada', offset: -10, noches: 2, payment: 'full' },
-  { key: 'cancelada', estado: 'Cancelada', offset: 18, noches: 2, payment: 'partial' }
+const nombres = [['Ana', 'Ríos'], ['Luis', 'Ortega'], ['Elena', 'Mora'], ['Diego', 'Reyes']];
+const estancias = [
+  { clave: 'pendiente', estado: 'Pendiente', dias: 5, noches: 2, pago: 'ninguno' },
+  { clave: 'confirmada', estado: 'Confirmada', dias: 10, noches: 3, pago: 'parcial' },
+  { clave: 'finalizada', estado: 'Finalizada', dias: -10, noches: 2, pago: 'total' },
+  { clave: 'cancelada', estado: 'Cancelada', dias: 18, noches: 2, pago: 'parcial' }
 ];
 
-function demoId(key) {
-  const hex = createHash('sha256').update(`reservaciones-riu:demo:v1:${key}`).digest('hex');
-  return new ObjectId(hex.slice(0, 24));
+// Identificador fijo por clave para que volver a ejecutar el seed no duplique datos.
+function idDemo(clave) {
+  return new ObjectId(createHash('sha256').update(`reservaciones-riu:demo:v1:${clave}`).digest('hex').slice(0, 24));
 }
 
-async function ensureRecord(Model, filter, values) {
-  const existing = await Model.findOne(filter).lean();
-  if (existing) return existing;
-  try {
-    return (await Model.create(values)).toObject();
-  } catch (error) {
-    if (error.code === 11000) {
-      const inserted = await Model.findOne(filter).lean();
-      if (inserted) return inserted;
-    }
-    throw error;
-  }
+async function buscarOCrear(Model, filtro, datos) {
+  const existente = await Model.findOne(filtro).lean();
+  if (existente) return existente;
+  const guardado = await new Model(datos).save();
+  return guardado.toObject();
 }
 
-async function seedStay(spec, client, room, type, today) {
-  const id = demoId(spec.key);
-  const day = (offset) => new Date(today.getTime() + offset * DAY_MS);
-  try {
-    await Reservacion.db.transaction(async (session) => {
-      if (await Reservacion.exists({ _id: id }).session(session)) return;
+async function crearEstancia(estancia, cliente, habitacion, tipo, hoy) {
+  const id = idDemo(estancia.clave);
+  const existente = await Reservacion.findById(id).lean();
+  if (existente) return crearPagoDemo(estancia, existente);
+  const dia = (n) => new Date(hoy.getTime() + n * DAY_MS);
 
-      const active = ['Pendiente', 'Confirmada'].includes(spec.estado);
-      let offset = spec.offset;
-      while (active) {
-        const overlap = await Reservacion.exists({
-          'habitaciones.habitacion_id': room._id, estado: { $in: ['Pendiente', 'Confirmada'] },
-          ...reservationOverlapFilter(day(offset), day(offset + spec.noches))
-        }).session(session);
-        if (!overlap) break;
-        offset += spec.noches;
-      }
-
-      const total = decimalCents(type.precio_por_noche) * BigInt(spec.noches);
-      const paid = spec.payment === 'full' ? total : spec.payment === 'partial' ? total / 2n : 0n;
-      const cancelled = spec.estado === 'Cancelada';
-      const created = day(Math.min(0, offset - 20));
-      const cancellation = cancelled ? calculateCancellation(paid, offset * DAY_MS) : null;
-
-      await new Reservacion({
-        _id: id, estado: spec.estado, fecha_reservacion: created, creada_en: created,
-        fecha_entrada: day(offset), fecha_salida: day(offset + spec.noches), noches: spec.noches,
-        cliente: { cliente_id: client._id, nombre: client.nombre, apellido: client.apellido, email: client.email,
-          telefono: client.telefono, codigo_pais: client.codigo_pais },
-        habitaciones: [{ habitacion_id: room._id, numero: room.numero, tipo_nombre: type.nombre,
-          precio_noche: type.precio_por_noche, iva_porcentaje: IVA_PORCENTAJE }],
-        total: fromCents(total), pagado: fromCents(paid), saldo: fromCents(cancelled ? 0n : total - paid),
-        cancelacion: cancellation && {
-          fecha_cancelacion: today, penalizacion_pct: cancellation.penaltyPercent,
-          monto_penalizacion: fromCents(cancellation.penaltyCents), monto_reembolso: fromCents(cancellation.refundCents)
-        },
-        reembolsos: cancellation?.refundCents > 0n ? [{
-          reembolso_id: demoId(`reembolso:${spec.key}`), fecha_reembolso: today, monto: fromCents(cancellation.refundCents)
-        }] : []
-      }).save({ session });
-
-      if (paid > 0n) {
-        await new Pago({
-          _id: demoId(`pago:${spec.key}`), reservacion_id: id, fecha_pago: created,
-          monto: fromCents(paid), metodo_pago: 'Tarjeta', referencia: 'Demostración Riu'
-        }).save({ session });
-      }
-    });
-  } catch (error) {
-    // Otra ejecución puede haber confirmado la misma reservación mientras esta transacción corría.
-    if (error.code === 11000 && await Reservacion.exists({ _id: id })) return;
-    throw error;
+  // Si la habitación ya está ocupada en esas fechas, recorre la estancia.
+  let dias = estancia.dias;
+  if (['Pendiente', 'Confirmada'].includes(estancia.estado)) {
+    while (await Reservacion.exists({
+      'habitaciones.habitacion_id': habitacion._id, estado: { $in: ['Pendiente', 'Confirmada'] },
+      ...reservationOverlapFilter(dia(dias), dia(dias + estancia.noches))
+    })) dias += estancia.noches;
   }
+
+  const total = decimalCents(tipo.precio_por_noche) * BigInt(estancia.noches);
+  const pagado = estancia.pago === 'total' ? total : estancia.pago === 'parcial' ? total / 2n : 0n;
+  const cancelada = estancia.estado === 'Cancelada';
+  const creada = dia(Math.min(0, dias - 20));
+  const cancelacion = cancelada ? calculateCancellation(pagado, dias * DAY_MS) : null;
+
+  const reservacion = await new Reservacion({
+    _id: id, estado: estancia.estado, fecha_reservacion: creada, creada_en: creada,
+    fecha_entrada: dia(dias), fecha_salida: dia(dias + estancia.noches), noches: estancia.noches,
+    cliente: {
+      cliente_id: cliente._id, nombre: cliente.nombre, apellido: cliente.apellido, email: cliente.email,
+      telefono: cliente.telefono, codigo_pais: cliente.codigo_pais
+    },
+    habitaciones: [{
+      habitacion_id: habitacion._id, numero: habitacion.numero, tipo_nombre: tipo.nombre,
+      precio_noche: tipo.precio_por_noche, iva_porcentaje: IVA_PORCENTAJE
+    }],
+    total: fromCents(total), pagado: fromCents(pagado), saldo: fromCents(cancelada ? 0n : total - pagado),
+    cancelacion: cancelacion && {
+      fecha_cancelacion: hoy, penalizacion_pct: cancelacion.penaltyPercent,
+      monto_penalizacion: fromCents(cancelacion.penaltyCents), monto_reembolso: fromCents(cancelacion.refundCents)
+    },
+    reembolsos: cancelacion?.refundCents > 0n
+      ? [{ reembolso_id: idDemo(`reembolso:${estancia.clave}`), fecha_reembolso: hoy, monto: fromCents(cancelacion.refundCents) }]
+      : []
+  }).save();
+  await crearPagoDemo(estancia, reservacion);
+}
+
+// Crea el abono de la estancia si tiene importe pagado y todavía no existe.
+async function crearPagoDemo(estancia, reservacion) {
+  const pagoId = idDemo(`pago:${estancia.clave}`);
+  if (decimalCents(reservacion.pagado) === 0n || await Pago.exists({ _id: pagoId })) return;
+  await new Pago({
+    _id: pagoId, reservacion_id: reservacion._id, fecha_pago: reservacion.fecha_reservacion,
+    monto: reservacion.pagado, metodo_pago: 'Tarjeta', referencia: 'Demostración Riu'
+  }).save();
 }
 
 async function main() {
   try {
     await connectDatabase(readEnv());
-    const types = await Promise.all(typeData.map((type) => ensureRecord(TipoHabitacion, { nombre: type.nombre }, type)));
-    const rooms = await Promise.all(Array.from({ length: 6 }, (_, index) => {
-      const type = types[Math.floor(index / 2)];
-      const numero = `DRIU-${101 + index}`;
-      return ensureRecord(Habitacion, { numero }, {
-        numero, piso: Math.floor(index / 2) + 1, tipo: { tipo_id: type._id, nombre: type.nombre }
-      });
-    }));
-    const clients = await Promise.all(clientNames.map(([nombre, apellido], index) => {
-      const email = `demo.riu.${index + 1}@example.test`;
-      return ensureRecord(Cliente, { email }, {
-        nombre, apellido, email, codigo_pais: '1', telefono: `202555010${index}`
-      });
-    }));
-    const today = startOfToday();
-    for (const [index, stay] of stays.entries()) {
-      const room = rooms[index];
-      const type = types.find((item) => item._id.equals(room.tipo.tipo_id));
-      if (!type) throw new Error(`La habitación de demo ${room.numero} ya está asociada a un tipo ajeno al seed.`);
-      await seedStay(stay, clients[index], room, type, today);
+    const tiposGuardados = [];
+    for (const tipo of tipos) tiposGuardados.push(await buscarOCrear(TipoHabitacion, { nombre: tipo.nombre }, tipo));
+
+    const habitaciones = [];
+    for (let i = 0; i < 6; i++) {
+      const tipo = tiposGuardados[Math.floor(i / 2)];
+      const numero = `DRIU-${101 + i}`;
+      habitaciones.push(await buscarOCrear(Habitacion, { numero }, {
+        numero, piso: Math.floor(i / 2) + 1, tipo: { tipo_id: tipo._id, nombre: tipo.nombre }
+      }));
+    }
+
+    const clientes = [];
+    for (const [i, [nombre, apellido]] of nombres.entries()) {
+      const email = `demo.riu.${i + 1}@example.test`;
+      clientes.push(await buscarOCrear(Cliente, { email }, { nombre, apellido, email, codigo_pais: '1', telefono: `202555010${i}` }));
+    }
+
+    const hoy = startOfToday();
+    for (const [i, estancia] of estancias.entries()) {
+      const habitacion = habitaciones[i];
+      const tipo = tiposGuardados.find((t) => t._id.equals(habitacion.tipo.tipo_id));
+      if (!tipo) throw new Error(`La habitación de demo ${habitacion.numero} ya está asociada a un tipo ajeno al seed.`);
+      await crearEstancia(estancia, clientes[i], habitacion, tipo, hoy);
     }
     console.log('Datos de demostración listos. Los registros existentes se conservaron.');
   } finally {

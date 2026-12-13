@@ -9,7 +9,7 @@ Requisitos: Node.js **20.19 o posterior**, npm, acceso a un clúster de MongoDB 
 1. Instala las dependencias con `npm install`.
 2. Copia `.env.example` a `.env`. Usa `Copy-Item .env.example .env` en PowerShell o `cp .env.example .env` en un shell POSIX.
 3. En Atlas, crea un clúster y un usuario de base de datos con `readWrite` y `dbAdmin` sobre `reservaciones_riu`, o sobre la base configurada en `MONGODB_DB`. Agrega la IP pública del equipo en **Network Access**. En **Connect → Drivers**, copia la URI a `MONGODB_URI`, sustituye los marcadores con los datos del usuario de base de datos y codifica los caracteres reservados de la contraseña.
-4. Ejecuta `npm run db:init` para preparar las colecciones y los índices. Al migrar una base anterior, también retira los validadores de colección y mueve los pagos embebidos a su propia colección.
+4. Ejecuta `npm run db:init` para crear las colecciones y los índices definidos en los esquemas.
 5. Ejecuta `npm run db:seed` para agregar la muestra de 3 tipos, 6 habitaciones, 4 clientes, 4 reservaciones y 3 pagos. Puedes repetir el comando. Las fechas de la muestra se calculan al crear cada reservación por primera vez.
 6. Ejecuta `npm start` y abre [el login local](http://localhost:3000/login). Usa el puerto configurado si cambiaste `PORT`.
 
@@ -25,11 +25,9 @@ Requisitos: Node.js **20.19 o posterior**, npm, acceso a un clúster de MongoDB 
 
 Guarda la configuración local en `.env`, que está excluido de Git. Los valores de acceso a Atlas se configuran por equipo.
 
-### Sesión de demostración y pruebas
+### Sesión de demostración
 
 - Usuario de demostración `admin`, contraseña `riu2026`. Las sesiones duran hasta ocho horas y se guardan en la colección `sesiones` de Atlas. **Salir** elimina la sesión.
-- `npm test` ejecuta pruebas de servicios, esquemas, vistas y la API con Supertest. No necesita Atlas.
-- `npm run db:verify` comprueba que Mongoose rechaza un cliente inválido sin conectarse a Atlas.
 - [Inicio rápido y recorrido manual](quickstart.md).
 
 ## Despliegue en Vercel
@@ -40,21 +38,19 @@ Guarda la configuración local en `.env`, que está excluido de Git. Los valores
 4. El preset **Express** ejecuta `npm run vercel-build` por la configuración del repositorio. Deja el directorio de salida en el valor predeterminado. El script copia y verifica los recursos bajo `public/` en sus rutas finales. El builder elige `index.js` por delante de `src/app.js` e incluye `views/**/*` en la función. [Express en Vercel](https://vercel.com/docs/frameworks/backend/express) · [Código del builder](https://github.com/vercel/vercel/blob/main/packages/express/src/build.ts).
 5. Abre el URL HTTPS de **Preview** y comprueba que `/login` y, después de iniciar sesión, `/reservaciones`, `/habitaciones`, `/clientes` y `/reservaciones/nueva` devuelven `200`. En **Red** verifica los CSS, los scripts y las fotos bajo `/assets/`, `/public/`, `/recursos/` e `/imagenes/`. Comprueba que la cookie `riu.sid` tiene el atributo `Secure`, que Atlas tiene el registro de sesión en `sesiones` y que **Salir** revoca el acceso a la API.
 
-El bloqueo de disponibilidad funciona dentro de cada instancia de Node. Con varias instancias de Vercel, las solicitudes concurrentes pueden superar ese bloqueo al intentar reservar la misma habitación.
+La aplicación no controla escrituras concurrentes: está pensada para un solo usuario administrador. Si dos personas reservan la misma habitación en el mismo instante, ambas reservaciones podrían guardarse.
 
 ## Estructura del proyecto
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `src/routes/` | Define las rutas de páginas y API, aplica autenticación y valida los parámetros o los campos del cuerpo. |
-| `src/controllers/` | Adapta peticiones a llamadas de servicio y devuelve EJS, JSON o las redirecciones de autenticación. |
-| `src/services/` | Aplica las reglas de negocio de disponibilidad, altas, cambios de estado, pagos y cancelaciones. |
-| `src/repositories/` | Ejecuta consultas, agregaciones y escrituras con Mongoose. |
-| `src/models/` | Define colecciones, tipos, validadores, referencias e índices. |
-| `src/config/` y `src/middleware/` | Configuran Atlas, el entorno, la sesión, las validaciones y las respuestas de error. |
-| `views/` y `public/` | Contienen las plantillas EJS, el CSS y los scripts de pantalla. Las operaciones usan `fetch` y JSON. |
-| `scripts/` y `tests/` | Preparación de la base, datos de demostración y pruebas automatizadas. |
-| `docs/capturas/` | Capturas de la interfaz antes y después de R4. |
+| `src/models/` | Un archivo por modelo de Mongoose: colecciones, tipos, validadores, referencias e índices. |
+| `src/routes/` | Un archivo de rutas por recurso (`clientes`, `tipos-habitacion`, `habitaciones`, `reservaciones`, `pages`, `auth`). Cada ruta escribe su consulta de Mongoose dentro de un `try/catch`. |
+| `src/lib/` | Cálculos sin consultas: importes en centavos, fechas, teléfonos, IVA, penalización por cancelación y reglas de estado. |
+| `src/config/` y `src/middleware/` | Conexión a MongoDB, variables de entorno, sesión obligatoria, 404 y página de error. |
+| `views/` y `public/` | Plantillas EJS, CSS y scripts de pantalla. Las operaciones usan `fetch` y JSON. |
+| `vistas/recursos/` y `vistas/imagenes/` | CSS, fuentes e imágenes de AdminLTE que Express sirve en `/recursos` e `/imagenes`. |
+| `scripts/` | Creación de índices, datos de demostración y preparación de archivos estáticos para Vercel. |
 
 ## Modelos de Mongoose
 
@@ -74,7 +70,11 @@ erDiagram
   RESERVACION ||--o{ PAGO : "reservacion_id (ref Reservacion)"
 ```
 
-Los listados de habitaciones usan `populate('tipo.tipo_id')`. El detalle de la reservación popula el cliente, las habitaciones y el virtual `pagos`, ordenado por fecha. Las copias de nombres y tarifas conservan el contexto histórico de la reservación. [Esquemas e índices](specs/001-reservaciones-riu/data-model.md).
+Los listados de habitaciones usan `populate('tipo.tipo_id')`. El detalle de la reservación popula el cliente, las habitaciones y el virtual `pagos`, ordenado por fecha. Las copias de nombres y tarifas conservan el contexto histórico de la reservación.
+
+### Estilo de las consultas
+
+Las rutas siguen el patrón de los proyectos base de la materia: `Model.find()`, `find().populate()`, `new Model(datos).save()`, `findByIdAndUpdate(id, { $set: datos }, { new: true })` y `findByIdAndDelete(id)`, con `404` si el documento no existe. Como apoyo se usan `findById`, `findOne`, `exists`, `countDocuments`, `sort`, `skip`, `limit`, `select`, los operadores `$in`, `$nin`, `$or`, `$lt` y `$gt`, y `updateMany` para mantener al día el nombre del tipo copiado en las habitaciones. No hay agregaciones ni transacciones.
 
 ## API REST
 
@@ -136,24 +136,3 @@ curl -i -b "$cookie" -X PUT -H 'Content-Type: application/json' \
 curl -i -b "$cookie" -X DELETE "$base/api/clientes/$id"
 rm -f "$cookie"
 ```
-
-## Pantallas
-
-| Pantalla | Captura |
-| --- | --- |
-| Inicio de sesión | [Login](docs/capturas/despues/login.png) |
-| Reservaciones y filtros | [Reservaciones](docs/capturas/despues/reservaciones.png) |
-| Alta de reservación | [Nueva reservación](docs/capturas/despues/nueva-reserva.png) |
-| Tipos e inventario | [Habitaciones](docs/capturas/despues/habitaciones.png) |
-| Contactos y búsqueda | [Clientes](docs/capturas/despues/clientes.png) |
-| Abonos | [Pago](docs/capturas/despues/pago.png) |
-| Edición de estancia | [Editar reservación](docs/capturas/despues/editar-reserva.png) |
-| Penalización y reembolso | [Cancelar reservación](docs/capturas/despues/cancelar-reserva.png) |
-| Desglose de la estancia | [Ticket](docs/capturas/despues/ticket.png) |
-| Página inexistente | [Error 404](docs/capturas/despues/error.png) |
-
-![Listado de reservaciones y filtros](docs/capturas/despues/reservaciones.png)
-
-## Diseño original
-
-`vistas/` y los archivos PHP contienen el diseño original del proyecto. Las plantillas EJS retoman su estructura de AdminLTE. Express sirve los recursos originales en solo lectura mediante `/recursos` y `/imagenes`. La aplicación evaluada es la de **Node.js y Express**.

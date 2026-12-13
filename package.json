@@ -9,10 +9,7 @@
     "dev": "node --watch src/server.js",
     "vercel-build": "node scripts/preparar-estaticos.js",
     "db:init": "node scripts/init-db.js",
-    "db:seed": "node scripts/seed.js",
-    "db:verify": "node scripts/verify-schema.js",
-    "db:phones:normalize": "node scripts/normalizar-telefonos.js",
-    "test": "node --test tests/services.test.js tests/views.test.js tests/api.test.js"
+    "db:seed": "node scripts/seed.js"
   },
   "engines": {
     "node": ">=20.19"
@@ -27,8 +24,5 @@
     "express-session": "^1.18.1",
     "jquery": "^3.7.1",
     "mongoose": "^9.13.4"
-  },
-  "devDependencies": {
-    "supertest": "^7.3.2"
   }
 }

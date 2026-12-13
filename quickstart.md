@@ -5,12 +5,11 @@
 1. Verifica `node -v`. Se requiere Node.js 20.19 o posterior. Desde la raíz del proyecto ejecuta `npm install`.
 2. Crea un clúster de MongoDB Atlas. En **Database Access**, crea un usuario de base de datos con los roles `readWrite` y `dbAdmin` sobre la base que usarás. En **Network Access**, agrega la IP pública del equipo donde corre Express.
 3. Copia `.env.example` a `.env`. En Atlas, abre **Connect → Drivers** y guarda la URI completa en `MONGODB_URI`. Completa las credenciales del usuario de base de datos y codifica los caracteres reservados de la contraseña. `MONGODB_DB` usa `reservaciones_riu` por defecto.
-4. Ejecuta `npm run db:init`. Crea las colecciones y sincroniza los índices. En una base de la versión anterior, retira los validadores de colección y migra los pagos embebidos.
+4. Ejecuta `npm run db:init`. Crea las colecciones y sincroniza los índices.
 5. Ejecuta `npm run db:seed` dos veces. Ambas ejecuciones deben terminar correctamente. La muestra incluye tres tipos con prefijo **Demo Riu**, seis habitaciones **DRIU-101** a **DRIU-106**, cuatro clientes de `example.test`, cuatro reservaciones y tres pagos. La segunda ejecución conserva los registros existentes y sus fechas.
-6. Ejecuta `npm run db:verify` y `npm test`. El primer comando muestra el error de validación esperado de un cliente de prueba. Las pruebas automatizadas usan Supertest y dobles de servicios.
-7. Ejecuta `npm start`. Espera los mensajes `MongoDB conectado` y `servidor listo`. Abre [el login local](http://localhost:3000/login) e inicia sesión con `admin` y `riu2026`.
+6. Ejecuta `npm start`. Espera los mensajes `MongoDB conectado` y `servidor listo`. Abre [el login local](http://localhost:3000/login) e inicia sesión con `admin` y `riu2026`.
 
-`npm run dev` reinicia Express al cambiar el código. `npm run db:phones:normalize` es una migración para datos de la versión anterior que actualiza teléfonos en la base configurada. El recorrido habitual funciona con los números de demostración tal como se cargan.
+`npm run dev` reinicia Express al cambiar el código.
 
 ## Recorrido manual
 

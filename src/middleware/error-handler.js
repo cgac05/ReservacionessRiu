@@ -1,6 +1,5 @@
 const logger = require('../lib/logger');
-const { AppError } = require('../lib/errors');
-const { databaseError } = require('../lib/database-error');
+const { AppError, traducirError } = require('../lib/errors');
 const { isApiRequest } = require('../lib/request-format');
 const { serializar } = require('../lib/serializar');
 
@@ -14,7 +13,7 @@ function publicError(error) {
   if (error.type === 'entity.parse.failed') return new AppError('El cuerpo de la petición no es válido', 400, 'INVALID_BODY');
   if (error.type === 'entity.too.large') return new AppError('El cuerpo de la petición es demasiado grande', 413, 'BODY_TOO_LARGE');
   if (error instanceof URIError && error.status === 400) return new AppError('Identificador inválido', 400, 'INVALID_ID');
-  return databaseError(error) || new AppError('Ocurrió un error interno.');
+  return traducirError(error) || new AppError('Ocurrió un error interno.');
 }
 
 /**
