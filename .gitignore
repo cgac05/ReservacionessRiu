@@ -1,5 +1,4 @@
 node_modules/
-vistas/recursos/
 .env
 npm-debug.log*
 *.log
