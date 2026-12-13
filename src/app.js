@@ -1,5 +1,6 @@
 const path = require('node:path');
 const express = require('express');
+const ejs = require('ejs');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
 const mongoose = require('mongoose');
@@ -17,6 +18,9 @@ const sessionTtl = 8 * 60 * 60;
 
 function createApp(config, { app = express(), connect } = {}) {
   app.set('trust proxy', 1);
+  // Se registra EJS explícitamente: Express lo carga con un require dinámico
+  // que el empaquetador de Vercel no detecta, y el módulo queda fuera del despliegue.
+  app.engine('ejs', ejs.__express);
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
